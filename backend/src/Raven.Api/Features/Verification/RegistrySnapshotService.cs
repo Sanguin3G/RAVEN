@@ -18,7 +18,8 @@ public sealed record RegistrySnapshot(
     DateTimeOffset RetrievedAt,
     Guid SourceDocumentId,
     string SourceUrl,
-    SourceKind SourceKind);
+    SourceKind SourceKind,
+    string? InternationalName = null);
 
 public interface IRegistrySnapshotService
 {
@@ -63,7 +64,8 @@ public sealed class RegistrySnapshotService(RavenDbContext db) : IRegistrySnapsh
                 source.RetrievedAt,
                 source.Id,
                 source.Url,
-                source.SourceKind);
+                source.SourceKind,
+                facts.InternationalName?.Trim());
         }
 
         return null;

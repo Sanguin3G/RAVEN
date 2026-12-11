@@ -8,8 +8,8 @@ namespace Raven.Api.Features.Research.Identity;
 
 public interface IRegistryIdentitySearch
 {
-    /// <summary>Registered companies from the directory, in search order; branches are excluded.</summary>
-    Task<IReadOnlyList<IdentityOption>> FindAsync(IdentityResolutionRequest request, CancellationToken cancellationToken = default);
+    /// <summary>Registered companies from the directory, in search order; branches and tax-only registrations are excluded.</summary>
+    Task<IReadOnlyList<IdentityOption>> FindAsync(string name, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -31,9 +31,10 @@ public sealed partial class RegistryIdentitySearch(
     public static bool AppliesTo(IdentityResolutionRequest request) =>
         string.IsNullOrWhiteSpace(request.Country) || VietnamTaxCode.AppliesTo(request.Country);
 
-    public async Task<IReadOnlyList<IdentityOption>> FindAsync(IdentityResolutionRequest request, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<IdentityOption>> FindAsync(string name, CancellationToken cancellationToken = default)
     {
-        var name = request.Name.Trim();
+        name = name.Trim();
+        if (name.Length == 0) return [];
         var key = $"registry-identity:{EvidenceGrounding.Fold(name)}";
         if (cache.TryGetValue(key, out IReadOnlyList<IdentityOption>? cached)) return cached!;
 
@@ -54,21 +55,29 @@ public sealed partial class RegistryIdentitySearch(
         return options;
     }
 
+    /// <summary>
+    /// Search order is kept: it favours established companies over namesakes, such as a
+    /// 2024 "CÔNG TY TNHH CMC TELECOM" that is not at its registered address. Two kinds of
+    /// entry are not companies and are dropped or moved last: "(NTNN)" foreign-contractor
+    /// registrations, and other tax-only registrations, which MaSoThue lists in mixed case
+    /// while business-registry names are uppercase.
+    /// </summary>
     public static IReadOnlyList<IdentityOption> Match(string name, IEnumerable<SearchResult> results)
     {
-        var wanted = EvidenceGrounding.Fold(name).Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (wanted.Length == 0) return [];
+        if (CompanyNames.Core(name).Length == 0) return [];
 
-        // The search engine matched the quoted name somewhere on the page, which also
-        // covers short names: "Vinamilk" finds CÔNG TY CỔ PHẦN SỮA VIỆT NAM. Only a legal
-        // name containing every word counts as an exact match.
+        // The engine matched the quoted name somewhere on the page, which also covers short
+        // names: "Vinamilk" finds CÔNG TY CỔ PHẦN SỮA VIỆT NAM. Only a legal name equal to the
+        // query once legal forms are removed counts as exact: "FPT" = "CÔNG TY CỔ PHẦN FPT".
         return results
             .OrderBy(result => result.Rank)
             .Select(Parse)
             .OfType<RegistryEntry>()
+            .Where(entry => !entry.LegalName.Contains("(NTNN)", StringComparison.OrdinalIgnoreCase))
             .DistinctBy(entry => entry.TaxId)
+            .OrderBy(entry => entry.LegalName.Any(char.IsLower))
             .Take(MaxOptions)
-            .Select(entry => (Entry: entry, Exact: ContainsWords(EvidenceGrounding.Fold(entry.LegalName), wanted)))
+            .Select(entry => (Entry: entry, Exact: CompanyNames.SameCore(name, entry.LegalName)))
             .Select(match => new IdentityOption(
                 $"registry-{match.Entry.TaxId}",
                 match.Entry.LegalName,
@@ -113,12 +122,6 @@ public sealed partial class RegistryIdentitySearch(
         if (string.IsNullOrWhiteSpace(snippet)) snippet = null;
         return new RegistryEntry(taxId, legalName, result.Url,
             snippet is null ? $"Tax code {taxId}" : $"Tax code {taxId}. {snippet[..Math.Min(snippet.Length, 180)]}");
-    }
-
-    private static bool ContainsWords(string folded, IEnumerable<string> words)
-    {
-        var padded = $" {folded} ";
-        return words.All(word => padded.Contains($" {word} ", StringComparison.Ordinal));
     }
 
     private sealed record RegistryEntry(string TaxId, string LegalName, string Url, string Snippet);

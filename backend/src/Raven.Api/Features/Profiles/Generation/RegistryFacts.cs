@@ -60,6 +60,16 @@ public static class RegistryFacts
             return;
         }
 
+        // Without any tax code to compare, the names must have something distinctive in common.
+        string?[] ours = [hints.DisplayName, hints.LegalName], theirs = [facts.LegalName, facts.InternationalName];
+        if (hintedTaxId is null && CompanyNames.HasDistinctiveWord(ours) && CompanyNames.HasDistinctiveWord(theirs) &&
+            !CompanyNames.ShareDistinctiveWord(ours, theirs))
+        {
+            warnings.Add($"Registry source '{source.Url}' is for \"{facts.LegalName}\", whose name shares nothing with this company's. " +
+                         "It is probably a namesake; its facts were not used.");
+            return;
+        }
+
         if (registryTaxId is not null)
         {
             if (candidate.RegistrationNumberOrTaxId is { } modelTaxId && Digits(modelTaxId) != Digits(registryTaxId))
@@ -111,7 +121,8 @@ public static class RegistryFacts
             return CompanyLegalStatus.NotAtRegisteredAddress;
         if (value.Contains("tạm ngừng") || value.Contains("tam ngung") || value.Contains("tạm nghỉ") || value.Contains("tam nghi") || value.Contains("suspend"))
             return CompanyLegalStatus.Suspended;
-        if (value.Contains("ngừng hoạt động") || value.Contains("ngung hoat dong") || value.Contains("đã đóng") ||
+        // MaSoThue also abbreviates: "Ngừng HĐ nhưng chưa hoàn thành thủ tục chấm dứt hiệu lực MST".
+        if (value.Contains("ngừng hoạt động") || value.Contains("ngung hoat dong") || value.Contains("ngừng hđ") || value.Contains("ngung hd") || value.Contains("đã đóng") ||
             value.Contains("giải thể") || value.Contains("phá sản") || value.Contains("dissolved") ||
             value.Contains("closed") || value.Contains("ceased") || value.Contains("inactive") || value.Contains("bankrupt") || value.Contains("liquidat"))
             return CompanyLegalStatus.Closed;

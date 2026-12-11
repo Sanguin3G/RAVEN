@@ -112,6 +112,7 @@ public sealed class TrustLayerTests
     [InlineData("NNT ngừng hoạt động nhưng chưa hoàn thành thủ tục đóng MST", CompanyLegalStatus.Closed)]
     [InlineData("Đang hoạt động", CompanyLegalStatus.Active)]
     [InlineData("Ngừng hoạt động và đã đóng MST", CompanyLegalStatus.Closed)]
+    [InlineData("Ngừng HĐ nhưng chưa hoàn thành thủ tục chấm dứt hiệu lực MST", CompanyLegalStatus.Closed)]
     [InlineData("NNT không hoạt động tại địa chỉ đã đăng ký", CompanyLegalStatus.NotAtRegisteredAddress)]
     [InlineData("Dissolved", CompanyLegalStatus.Closed)]
     [InlineData("Inactive", CompanyLegalStatus.Closed)]
@@ -166,6 +167,21 @@ public sealed class TrustLayerTests
         Assert.Equal("61-1767919", candidate.RegistrationNumberOrTaxId);
         Assert.Null(candidate.LegalStatus);
         Assert.Contains(warnings, w => w.Contains("may describe a different company"));
+    }
+
+    [Fact]
+    public void Registry_page_for_a_namesake_is_not_used_without_a_tax_code()
+    {
+        // Seen live: "70mai" found CÔNG TY CỔ PHẦN TAIMAI VIỆT NAM, a 2025 company in Phú Thọ.
+        var registry = Registry(new MaSoThueParsedFacts("CÔNG TY CỔ PHẦN TAIMAI VIỆT NAM", "2601115400", "TAIMAI VIET NAM JSC", null, null, "Đang hoạt động", []));
+        var candidate = new CompanyProfileCandidate { LegalName = "70mai Co., Ltd." };
+        var warnings = new List<string>();
+
+        RegistryFacts.Apply(candidate, new ProfileIdentityHints(DisplayName: "70mai"), [registry], warnings);
+
+        Assert.Null(candidate.RegistrationNumberOrTaxId);
+        Assert.Null(candidate.LegalStatus);
+        Assert.Contains(warnings, w => w.Contains("probably a namesake"));
     }
 
     private static SourceDocument Source(string content, SourceKind kind = SourceKind.OfficialWebsite, string? facts = null) => new()

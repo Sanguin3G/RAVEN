@@ -128,6 +128,24 @@ public sealed class VerificationTests : IDisposable
     }
 
     [Fact]
+    public async Task Registry_page_whose_name_shares_nothing_is_a_namesake_even_without_a_tax_code()
+    {
+        var company = db.Companies.Single();
+        company.Name = "70mai";
+        company.RegistrationNumber = null;
+        db.SaveChanges();
+        AddSource("https://masothue.com/2601115400-cong-ty-co-phan-taimai-viet-nam", SourceKind.BusinessDirectory,
+            "2601115400 - CÔNG TY CỔ PHẦN TAIMAI VIỆT NAM\nMã số thuế\t2601115400\nTình trạng\tĐang hoạt động\nNgày hoạt động\t2025-03-04", Now);
+
+        var result = await Verify(registeredAt: null);
+        var checks = result.Checks.ToDictionary(check => check.Key);
+
+        Assert.Null(result.Registry);
+        Assert.Equal(VerificationOutcome.Fail, checks["registry-match"].Outcome);
+        Assert.Contains("namesake", checks["registry-match"].Detail);
+    }
+
+    [Fact]
     public async Task Checks_without_inputs_report_unknown_instead_of_guessing()
     {
         var result = await Verify(registeredAt: null);

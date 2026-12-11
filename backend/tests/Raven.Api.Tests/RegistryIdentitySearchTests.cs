@@ -1,5 +1,6 @@
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging.Abstractions;
+using Raven.Api.Features.Companies;
 using Raven.Api.Features.Research.Identity;
 using Raven.Api.Features.Search;
 
@@ -28,9 +29,8 @@ public sealed class RegistryIdentitySearchTests
         Assert.Equal(["0300588569", "3604003432"], options.Select(option => option.RegistrationNumber));
         Assert.Equal("CÔNG TY CỔ PHẦN SỮA VIỆT NAM", options[0].LegalName);
         Assert.Equal("CÔNG TY TNHH SỮA VINAMILK HN VIET NAM", options[1].LegalName);
-        // The short name only appears on the page, so the parent is a possible match, not an exact one.
-        Assert.Equal(IdentityRelationshipToQuery.Possible, options[0].RelationshipToQuery);
-        Assert.Equal(IdentityRelationshipToQuery.Exact, options[1].RelationshipToQuery);
+        // The short name only appears on the page, and "Sữa Vinamilk HN" is a different name: both are possible matches.
+        Assert.All(options, option => Assert.Equal(IdentityRelationshipToQuery.Possible, option.RelationshipToQuery));
         Assert.StartsWith("https://masothue.com/0300588569", options[0].SourceUrl);
         Assert.Equal("Tax code 0300588569. 10 Tân Trào, Phường Tân Mỹ", options[0].ShortDescription);
     }
@@ -69,6 +69,53 @@ public sealed class RegistryIdentitySearchTests
         Assert.Equal(2, knowledge.Calls);
     }
 
+    [Fact]
+    public void Match_drops_contractor_registrations_and_moves_tax_only_entries_last()
+    {
+        // Seen live for "Công ty cổ phần FPT" and "KiotViet" on 2026-12-11.
+        var options = RegistryIdentitySearch.Match("KiotViet",
+        [
+            new("0108035618 - Công ty cổ phần công nghệ KiotViet", "https://masothue.com/0108035618-cong-ty-co-phan-cong-nghe-kiotviet", null, 1),
+            new("0105597880 - CÔNG TY CỔ PHẦN KIOTVIET (NTNN)", "https://masothue.com/0105597880-ntnn", null, 2),
+            new("0104359717 - CÔNG TY CỔ PHẦN PHẦN MỀM CITIGO", "https://masothue.com/0104359717-cong-ty-co-phan-phan-mem-citigo", null, 3),
+        ]);
+
+        Assert.Equal(["0104359717", "0108035618"], options.Select(option => option.RegistrationNumber));
+    }
+
+    [Theory]
+    [InlineData("Công ty cổ phần FPT", "CÔNG TY CỔ PHẦN FPT", true)]
+    [InlineData("Uber Vietnam", "CÔNG TY TNHH UBER VIỆT NAM", true)]
+    [InlineData("Masan Group", "CÔNG TY CỔ PHẦN TẬP ĐOÀN MASAN", true)]
+    [InlineData("Uber Vietnam", "CÔNG TY TNHH CROWN EQUIPMENT VIỆT NAM", false)]
+    [InlineData("FPT", "CÔNG TY TNHH FPT IS", false)]
+    public void Exact_means_the_same_name_once_legal_forms_are_removed(string query, string legalName, bool exact) =>
+        Assert.Equal(exact, CompanyNames.SameCore(query, legalName));
+
+    [Fact]
+    public async Task The_registry_confirms_a_brand_name_the_model_resolves()
+    {
+        // "MoMo" matches only loosely ("CÔNG TY TNHH NHÀ CỦA MOMO"), so the model names the
+        // company and a second registry search for its legal name supplies the tax code.
+        var knowledge = new ThrowingKnowledge(new IdentityOption("momo", "MoMo", "Công ty Cổ phần Dịch vụ Di Động Trực Tuyến", "Vietnam",
+            null, "momo.vn", IdentityEntityType.Company, null, IdentityRelationshipToQuery.Exact, IdentityConfidence.High, null));
+        var search = new QuerySearch(new Dictionary<string, SearchResult[]>
+        {
+            ["MoMo"] = [new("0108672857 - CÔNG TY TNHH NHÀ CỦA MOMO", "https://masothue.com/0108672857-cong-ty-tnhh-nha-cua-momo", null, 1)],
+            ["Công ty Cổ phần Dịch vụ Di Động Trực Tuyến"] =
+                [new("0305289153 - CÔNG TY CỔ PHẦN DỊCH VỤ DI ĐỘNG TRỰC TUYẾN", "https://masothue.com/0305289153-cong-ty-co-phan-dich-vu-di-dong-truc-tuyen", null, 1)],
+        });
+        var service = new IdentityResolutionService(knowledge, new IdentityResolutionPolicy(),
+            new RegistryIdentitySearch(search, new MemoryCache(new MemoryCacheOptions()), NullLogger<RegistryIdentitySearch>.Instance));
+
+        var response = (await service.ResolveAsync(new IdentityResolutionRequest("MoMo"))).Response!;
+
+        Assert.Equal(1, knowledge.Calls);
+        Assert.Equal(["0305289153", "0108672857"], response.Entities.Select(entity => entity.RegistrationNumber));
+        Assert.Equal("CÔNG TY CỔ PHẦN DỊCH VỤ DI ĐỘNG TRỰC TUYẾN", response.Entities[0].LegalName);
+        Assert.Equal("momo.vn", response.Entities[0].OfficialDomain);
+    }
+
     private static IdentityResolutionService Service(ThrowingKnowledge knowledge, params SearchResult[] results) =>
         new(knowledge, new IdentityResolutionPolicy(),
             new RegistryIdentitySearch(new CountingSearch(results), new MemoryCache(new MemoryCacheOptions()), NullLogger<RegistryIdentitySearch>.Instance));
@@ -86,14 +133,25 @@ public sealed class RegistryIdentitySearchTests
         }
     }
 
-    private sealed class ThrowingKnowledge : IIdentityKnowledgeResolver
+    private sealed class QuerySearch(IReadOnlyDictionary<string, SearchResult[]> results) : ISearchProvider
+    {
+        public string Id => "fake";
+
+        public Task<SearchResponse> SearchAsync(SearchRequest request, CancellationToken cancellationToken = default) =>
+            Task.FromResult(new SearchResponse(Id, results.FirstOrDefault(pair => request.Query.EndsWith($"\"{pair.Key}\"", StringComparison.Ordinal)).Value ?? []));
+    }
+
+    /// <summary>A model stand-in: names the given entity, or nothing.</summary>
+    private sealed class ThrowingKnowledge(IdentityOption? entity = null) : IIdentityKnowledgeResolver
     {
         public int Calls { get; private set; }
 
         public Task<IdentityTopologyResponse> ResolveAsync(IdentityResolutionRequest request, CancellationToken cancellationToken = default)
         {
             Calls++;
-            return Task.FromResult(new IdentityTopologyResponse(IdentityQueryInterpretation.Unknown, [], []));
+            return Task.FromResult(entity is null
+                ? new IdentityTopologyResponse(IdentityQueryInterpretation.Unknown, [], [])
+                : new IdentityTopologyResponse(IdentityQueryInterpretation.SpecificEntity, [entity], []));
         }
     }
 }

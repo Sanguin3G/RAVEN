@@ -73,6 +73,18 @@ public sealed class CompanyProfileWorkflowService(
             sources,
             new ProfileValidationContext(company.Id, run.Id, companySourceIds, runSourceIds, useCompanyEvidence)), cancellationToken);
 
+        if (result.Failure is { Retryable: true } or { Code: Raven.Api.Features.Ai.Spend.BudgetedAiModelProvider.LimitReachedCode })
+        {
+            // A busy model or a reached spending limit is not a research failure: keep the acquired
+            // evidence ready so the user can generate again without searching and crawling again.
+            run.Status = ResearchRunStatus.Completed;
+            run.Stage = ResearchStage.EvidenceReady;
+            run.Error = result.Failure.Message;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await FlushTelemetryAsync(cancellationToken);
+            return Failed(result.Failure.Code, result.Failure.Message, result);
+        }
+
         if (!result.Succeeded || result.Candidate is null)
         {
             run.Status = ResearchRunStatus.Failed;

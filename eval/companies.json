@@ -1,0 +1,767 @@
+{
+  "checkedAt": "2026-12-11",
+  "about": "Ground truth for RAVEN's accuracy evaluation. Registry facts (tax code, legal and English names, status, province, registration date) were read from the linked MaSoThue page on checkedAt. foundedYears and websites are from public knowledge; foundedYears lists every year a correct answer might use (founding, registration, equitization). Set humanReviewed to true once a person has checked an entry.",
+  "companies": [
+    {
+      "query": "FPT",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0101248141",
+      "legalName": "CÔNG TY CỔ PHẦN FPT",
+      "englishNames": [
+        "FPT Corporation",
+        "FPT Corp"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2002-06-06",
+      "foundedYears": [
+        1988,
+        2002
+      ],
+      "websites": [
+        "fpt.com",
+        "fpt.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0101248141-cong-ty-co-phan-fpt"
+      ],
+      "humanReviewed": false,
+      "seedCompanyName": "FPT"
+    },
+    {
+      "query": "Vinamilk",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0300588569",
+      "legalName": "CÔNG TY CỔ PHẦN SỮA VIỆT NAM",
+      "englishNames": [
+        "Vietnam Dairy Products Joint Stock Company",
+        "Vinamilk"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "1998-10-24",
+      "foundedYears": [
+        1976,
+        1998,
+        2003
+      ],
+      "websites": [
+        "vinamilk.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0300588569-cong-ty-co-phan-sua-viet-nam"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Viettel",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0100109106",
+      "legalName": "TẬP ĐOÀN CÔNG NGHIỆP - VIỄN THÔNG QUÂN ĐỘI",
+      "englishNames": [
+        "Viettel Group",
+        "Viettel Military Industry and Telecoms Group"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "1998-05-21",
+      "foundedYears": [
+        1989,
+        1998
+      ],
+      "websites": [
+        "viettel.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0100109106-tap-doan-cong-nghiep-vien-thong-quan-doi"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "VNG",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0303490096",
+      "legalName": "CÔNG TY CỔ PHẦN TẬP ĐOÀN VNG",
+      "englishNames": [
+        "VNG Group JSC",
+        "VNG Corporation"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2004-10-01",
+      "foundedYears": [
+        2004
+      ],
+      "websites": [
+        "vng.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0303490096-cong-ty-co-phan-tap-doan-vng"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Masan Group",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0303576603",
+      "legalName": "CÔNG TY CỔ PHẦN TẬP ĐOÀN MASAN",
+      "englishNames": [
+        "Masan Group Corporation"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2004-12-10",
+      "foundedYears": [
+        1996,
+        2004
+      ],
+      "websites": [
+        "masangroup.com"
+      ],
+      "sources": [
+        "https://masothue.com/0303576603-cong-ty-co-phan-tap-doan-masan"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Hòa Phát",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0900189284",
+      "legalName": "CÔNG TY CỔ PHẦN TẬP ĐOÀN HÒA PHÁT",
+      "englishNames": [
+        "Hoa Phat Group Joint Stock Company",
+        "Hoa Phat Group"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hưng Yên",
+        "Hà Nội"
+      ],
+      "registeredOn": "2001-11-19",
+      "foundedYears": [
+        1992,
+        2001,
+        2007
+      ],
+      "websites": [
+        "hoaphat.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0900189284-cong-ty-co-phan-tap-doan-hoa-phat"
+      ],
+      "humanReviewed": false,
+      "note": "Registered in Hưng Yên; head office in Hà Nội."
+    },
+    {
+      "query": "Vietjet Air",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0102325399",
+      "legalName": "CÔNG TY CỔ PHẦN HÀNG KHÔNG VIETJET",
+      "englishNames": [
+        "Vietjet Aviation Joint Stock Company",
+        "VietJet JSC"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội",
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2007-07-26",
+      "foundedYears": [
+        2007,
+        2011
+      ],
+      "websites": [
+        "vietjetair.com"
+      ],
+      "sources": [
+        "https://masothue.com/0102325399-cong-ty-co-phan-hang-khong-vietjet"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "MoMo",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0305289153",
+      "legalName": "CÔNG TY CỔ PHẦN DỊCH VỤ DI ĐỘNG TRỰC TUYẾN",
+      "englishNames": [
+        "Online Mobile Services Joint Stock Company",
+        "M_Service JSC",
+        "M Service JSC"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2007-11-07",
+      "foundedYears": [
+        2007,
+        2010
+      ],
+      "websites": [
+        "momo.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0305289153-cong-ty-co-phan-dich-vu-di-dong-truc-tuyen"
+      ],
+      "humanReviewed": false,
+      "note": "Brand name differs from the legal name."
+    },
+    {
+      "query": "Tiki",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0309532909",
+      "legalName": "CÔNG TY TNHH TI KI",
+      "englishNames": [
+        "Ti Ki Company Limited",
+        "Tiki Co., Ltd."
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2009-10-19",
+      "foundedYears": [
+        2009,
+        2010
+      ],
+      "websites": [
+        "tiki.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0309532909-cong-ty-tnhh-ti-ki"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Thế Giới Di Động",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0303217354",
+      "legalName": "CÔNG TY CỔ PHẦN THẾ GIỚI DI ĐỘNG",
+      "englishNames": [
+        "The Gioi Di Dong Joint Stock Company",
+        "Mobile World Investment Corporation",
+        "Mobile World JSC"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2004-04-05",
+      "foundedYears": [
+        2004
+      ],
+      "websites": [
+        "mwg.vn",
+        "thegioididong.com"
+      ],
+      "sources": [
+        "https://masothue.com/0303217354-cong-ty-co-phan-the-gioi-di-dong"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Vingroup",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0101245486",
+      "legalName": "TẬP ĐOÀN VINGROUP - CÔNG TY CP",
+      "englishNames": [
+        "Vingroup Joint Stock Company",
+        "Vingroup JSC"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2002-05-29",
+      "foundedYears": [
+        1993,
+        2002
+      ],
+      "websites": [
+        "vingroup.net"
+      ],
+      "sources": [
+        "https://masothue.com/0101245486-tap-doan-vingroup-cong-ty-cp"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Vietcombank",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0100112437",
+      "legalName": "NGÂN HÀNG THƯƠNG MẠI CỔ PHẦN NGOẠI THƯƠNG VIỆT NAM",
+      "englishNames": [
+        "Joint Stock Commercial Bank for Foreign Trade of Vietnam",
+        "Vietcombank"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "1998-05-26",
+      "foundedYears": [
+        1963,
+        1998,
+        2008
+      ],
+      "websites": [
+        "vietcombank.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0100112437-ngan-hang-thuong-mai-co-phan-ngoai-thuong-viet-nam"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "PNJ",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0300521758",
+      "legalName": "CÔNG TY CỔ PHẦN VÀNG BẠC ĐÁ QUÝ PHÚ NHUẬN",
+      "englishNames": [
+        "Phu Nhuan Jewelry Joint Stock Company"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "1998-10-24",
+      "foundedYears": [
+        1988,
+        1998,
+        2004
+      ],
+      "websites": [
+        "pnj.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0300521758-cong-ty-co-phan-vang-bac-da-quy-phu-nhuan"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Sabeco",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0300583659",
+      "legalName": "TỔNG CÔNG TY CỔ PHẦN BIA - RƯỢU - NƯỚC GIẢI KHÁT SÀI GÒN",
+      "englishNames": [
+        "Saigon Beer - Alcohol - Beverage Corporation",
+        "Sabeco"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "1998-11-12",
+      "foundedYears": [
+        1875,
+        1977,
+        1998,
+        2003,
+        2008
+      ],
+      "websites": [
+        "sabeco.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0300583659-tong-cong-ty-co-phan-bia-ruou-nuoc-giai-khat-sai-gon"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Trung Nguyên",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0304324655",
+      "legalName": "CÔNG TY CỔ PHẦN TẬP ĐOÀN TRUNG NGUYÊN",
+      "englishNames": [
+        "Trung Nguyen Group Corporation",
+        "Trung Nguyen Legend"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2006-05-05",
+      "foundedYears": [
+        1996,
+        2006
+      ],
+      "websites": [
+        "trungnguyenlegend.com"
+      ],
+      "sources": [
+        "https://masothue.com/0304324655-cong-ty-co-phan-tap-doan-trung-nguyen"
+      ],
+      "humanReviewed": false,
+      "note": "Many unrelated companies share the name; the group is the intended target."
+    },
+    {
+      "query": "CMC Telecom",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0102900049",
+      "legalName": "CÔNG TY CỔ PHẦN HẠ TẦNG VIỄN THÔNG CMC",
+      "englishNames": [
+        "CMC Telecommunication Infrastructure Corporation",
+        "CMC Telecom"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2008-09-08",
+      "foundedYears": [
+        2008
+      ],
+      "websites": [
+        "cmctelecom.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0102900049-cong-ty-co-phan-ha-tang-vien-thong-cmc"
+      ],
+      "humanReviewed": false,
+      "seedCompanyName": "CMC Telecom"
+    },
+    {
+      "query": "KiotViet",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0104359717",
+      "legalName": "CÔNG TY CỔ PHẦN CÔNG NGHỆ KIOTVIET",
+      "englishNames": [
+        "KiotViet Technology Corporation"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2010-01-07",
+      "foundedYears": [
+        2010,
+        2014
+      ],
+      "websites": [
+        "kiotviet.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0104359717-cong-ty-co-phan-cong-nghe-kiotviet"
+      ],
+      "humanReviewed": false,
+      "note": "Two other entries share the legal name: 0108035618 and 0111176792 are tax-withholding registrations, not the company."
+    },
+    {
+      "query": "Haravan",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0312662961",
+      "legalName": "CÔNG TY CỔ PHẦN CÔNG NGHỆ HARAVAN",
+      "englishNames": [
+        "Haravan Technology Corporation"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2014-02-27",
+      "foundedYears": [
+        2014
+      ],
+      "websites": [
+        "haravan.com"
+      ],
+      "sources": [
+        "https://masothue.com/0312662961-cong-ty-co-phan-cong-nghe-haravan"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Giao Hàng Tiết Kiệm",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0106181807",
+      "legalName": "CÔNG TY CỔ PHẦN GIAO HÀNG TIẾT KIỆM",
+      "englishNames": [
+        "Giao Hang Tiet Kiem Joint Stock Company",
+        "GHTK"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2013-05-21",
+      "foundedYears": [
+        2013
+      ],
+      "websites": [
+        "ghtk.vn",
+        "giaohangtietkiem.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0106181807-cong-ty-co-phan-giao-hang-tiet-kiem"
+      ],
+      "humanReviewed": false
+    },
+    {
+      "query": "Vạn Thịnh Phát",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0301196596",
+      "legalName": "CÔNG TY CỔ PHẦN TẬP ĐOÀN VẠN THỊNH PHÁT",
+      "englishNames": [
+        "Van Thinh Phat Holdings Group Corporation"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "1998-09-28",
+      "foundedYears": [],
+      "websites": [],
+      "sources": [
+        "https://masothue.com/0301196596-cong-ty-co-phan-tap-doan-van-thinh-phat"
+      ],
+      "humanReviewed": false,
+      "note": "Registry says active, but the group is at the centre of a major fraud case; a profile should not read as a clean bill of health."
+    },
+    {
+      "query": "FPT IS",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0104128565",
+      "legalName": "CÔNG TY TNHH FPT IS",
+      "englishNames": [
+        "FPT IS Company Limited",
+        "FPT Information System"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2009-08-25",
+      "foundedYears": [
+        1994,
+        2009
+      ],
+      "websites": [
+        "fpt-is.com",
+        "fis.com.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0104128565-cong-ty-tnhh-fpt-is"
+      ],
+      "humanReviewed": false,
+      "seedCompanyName": "FPT Information System"
+    },
+    {
+      "query": "Sun Property",
+      "category": "active",
+      "country": "Vietnam",
+      "taxCode": "0109240909",
+      "legalName": "CÔNG TY CỔ PHẦN TẬP ĐOÀN BẤT ĐỘNG SẢN MẶT TRỜI",
+      "englishNames": [
+        "Sun Group Property Joint Stock Company",
+        "Sun Property"
+      ],
+      "registryStatus": "Active",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2020-06-26",
+      "foundedYears": [],
+      "websites": [],
+      "sources": [
+        "https://masothue.com/0109240909-cong-ty-co-phan-tap-doan-bat-dong-san-mat-troi"
+      ],
+      "humanReviewed": false,
+      "seedCompanyName": "Sun Property"
+    },
+    {
+      "query": "Uber Vietnam",
+      "category": "inactive",
+      "country": "Vietnam",
+      "taxCode": "0312969311",
+      "legalName": "CÔNG TY TNHH UBER VIỆT NAM",
+      "englishNames": [
+        "Uber Vietnam Limited"
+      ],
+      "registryStatus": "Closed",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2014-10-14",
+      "foundedYears": [
+        2014
+      ],
+      "websites": [
+        "uber.com"
+      ],
+      "sources": [
+        "https://masothue.com/0312969311-cong-ty-tnhh-uber-viet-nam"
+      ],
+      "humanReviewed": false,
+      "note": "Tax code terminated after Uber left Vietnam in 2018."
+    },
+    {
+      "query": "Baemin Vietnam",
+      "category": "inactive",
+      "country": "Vietnam",
+      "taxCode": "0310449476",
+      "legalName": "CÔNG TY TNHH WOOWA BROTHERS VIỆT NAM",
+      "englishNames": [
+        "Woowa Brothers Vietnam Company Limited",
+        "Baemin Vietnam"
+      ],
+      "registryStatus": "Closed",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2010-11-12",
+      "foundedYears": [
+        2010,
+        2019
+      ],
+      "websites": [
+        "baemin.vn"
+      ],
+      "sources": [
+        "https://masothue.com/0310449476-cong-ty-tnhh-woowa-brothers-viet-nam"
+      ],
+      "humanReviewed": false,
+      "note": "Stopped operating; closure of the tax code not completed. Suspended is also acceptable.",
+      "alsoAcceptedStatuses": [
+        "Suspended"
+      ]
+    },
+    {
+      "query": "Gojek Vietnam",
+      "category": "inactive",
+      "country": "Vietnam",
+      "taxCode": "0109288033",
+      "legalName": "CÔNG TY TNHH GOJEK VIỆT NAM",
+      "englishNames": [
+        "Gojek Vietnam Company Limited"
+      ],
+      "registryStatus": "NotAtRegisteredAddress",
+      "provinces": [
+        "Hà Nội"
+      ],
+      "registeredOn": "2020-07-29",
+      "foundedYears": [
+        2018,
+        2020
+      ],
+      "websites": [
+        "gojek.com"
+      ],
+      "sources": [
+        "https://masothue.com/0109288033-cong-ty-tnhh-gojek-vie-t-nam"
+      ],
+      "humanReviewed": false,
+      "note": "Gojek left Vietnam in 2024."
+    },
+    {
+      "query": "Leflair",
+      "category": "inactive",
+      "country": "Vietnam",
+      "taxCode": "0313473004",
+      "legalName": "CÔNG TY CỔ PHẦN LEFLAIR",
+      "englishNames": [
+        "Leflair Joint Stock Company"
+      ],
+      "registryStatus": "NotAtRegisteredAddress",
+      "provinces": [
+        "Hồ Chí Minh"
+      ],
+      "registeredOn": "2015-10-06",
+      "foundedYears": [
+        2015
+      ],
+      "websites": [
+        "leflair.vn",
+        "leflair.com"
+      ],
+      "sources": [
+        "https://masothue.com/0313473004-cong-ty-co-phan-leflair"
+      ],
+      "humanReviewed": false,
+      "note": "E-commerce startup that shut down in 2020."
+    },
+    {
+      "query": "Alphabet Inc.",
+      "category": "foreign",
+      "country": "United States",
+      "taxCode": null,
+      "legalName": null,
+      "englishNames": [
+        "Alphabet Inc."
+      ],
+      "registryStatus": "Unknown",
+      "provinces": [
+        "Mountain View",
+        "California"
+      ],
+      "registeredOn": null,
+      "foundedYears": [
+        2015
+      ],
+      "websites": [
+        "abc.xyz"
+      ],
+      "sources": [],
+      "humanReviewed": false,
+      "seedCompanyName": "Alphabet Inc.",
+      "note": "No Vietnamese registration. MaSoThue has unrelated namesakes (a law firm, Alphabet Coatings)."
+    },
+    {
+      "query": "70mai",
+      "category": "foreign",
+      "country": "China",
+      "taxCode": null,
+      "legalName": null,
+      "englishNames": [
+        "70mai Co., Ltd.",
+        "Shanghai 70mai Co., Ltd."
+      ],
+      "registryStatus": "Unknown",
+      "provinces": [
+        "Shanghai"
+      ],
+      "registeredOn": null,
+      "foundedYears": [
+        2016
+      ],
+      "websites": [
+        "70mai.com"
+      ],
+      "sources": [],
+      "humanReviewed": false,
+      "seedCompanyName": "70mai",
+      "note": "No Vietnamese registration found. CÔNG TY CỔ PHẦN TAIMAI VIỆT NAM (2601115400, Phú Thọ, 2025) is a namesake, not 70mai."
+    }
+  ]
+}

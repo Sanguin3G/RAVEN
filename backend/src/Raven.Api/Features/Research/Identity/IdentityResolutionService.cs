@@ -41,6 +41,7 @@ public sealed class IdentityResolutionService(
     IMemoryCache? cache = null) : IIdentityResolutionService
 {
     private static readonly TimeSpan KnowledgeCacheLifetime = TimeSpan.FromHours(12);
+    private const int MaxRegistryConfirmations = 3;
     private const string ManualTemporaryId = "user-exact";
     private const int MaxNameLength = 240;
     private const int MaxOptionalHintLength = 240;
@@ -73,11 +74,16 @@ public sealed class IdentityResolutionService(
         }
 
         // Registry first: candidates found there carry a tax code and a source page,
-        // and finding them costs one search instead of a model call.
-        if (!normalized.GuidedRefinement && registrySearch is not null && RegistryIdentitySearch.AppliesTo(normalized))
+        // and finding them costs one search instead of a model call. An exact name match
+        // settles it. Brand names that differ from the legal name ("MoMo", "Vinamilk")
+        // only match loosely, so the model is asked and its answer checked below.
+        IReadOnlyList<IdentityOption> registered = [];
+        var useRegistry = !normalized.GuidedRefinement && registrySearch is not null && RegistryIdentitySearch.AppliesTo(normalized);
+        if (useRegistry)
         {
-            var registered = await registrySearch.FindAsync(normalized, cancellationToken);
-            if (registered.Count > 0)
+            registered = await registrySearch!.FindAsync(normalized.Name!, cancellationToken);
+            if (registered.Any(option => option.RelationshipToQuery == IdentityRelationshipToQuery.Exact) ||
+                (registered.Count > 0 && !normalized.AllowModelKnowledge))
             {
                 return IdentityResolutionServiceResult.Valid(FromRegistry(normalized, registered));
             }
@@ -133,7 +139,9 @@ public sealed class IdentityResolutionService(
         var derived = policy.Derive(topology, normalized);
         if (!normalized.GuidedRefinement)
         {
-            return IdentityResolutionServiceResult.Valid(derived);
+            return IdentityResolutionServiceResult.Valid(useRegistry
+                ? await ConfirmWithRegistryAsync(derived, registered, cancellationToken)
+                : derived);
         }
 
         // Guided help is advice only. Even if the model happened to describe a
@@ -173,6 +181,68 @@ public sealed class IdentityResolutionService(
                     ? "Found one registered company with this name. Confirm it is the one to research."
                     : $"Found {registered.Count} registered companies with this name. Choose the one to research.",
                 IdentityResolutionMethod.RegistrySearch);
+    }
+
+    /// <summary>
+    /// The model names the company; the registry confirms it. A suggestion whose legal or
+    /// display name matches exactly one registry entry gains that entry's tax code and link.
+    /// Entries with a tax code come first: confirmed suggestions, then the loose registry
+    /// matches from the first search, then unconfirmed suggestions (the model often gives an
+    /// English legal name the Vietnamese registry cannot match). Unless the model's pick was
+    /// confirmed, the user chooses.
+    /// </summary>
+    private async Task<IdentityResolutionResponse> ConfirmWithRegistryAsync(
+        IdentityResolutionResponse response,
+        IReadOnlyList<IdentityOption> registered,
+        CancellationToken cancellationToken)
+    {
+        var entities = new List<IdentityOption>();
+        foreach (var (entity, index) in response.Entities.Select((entity, index) => (entity, index)))
+        {
+            var match = index < MaxRegistryConfirmations ? await FindRegisteredAsync(entity, cancellationToken) : null;
+            entities.Add(match is null ? entity : entity with
+            {
+                LegalName = match.LegalName,
+                Country = entity.Country ?? match.Country,
+                RegistrationNumber = match.RegistrationNumber,
+                SourceUrl = match.SourceUrl,
+            });
+        }
+
+        var confirmed = entities.Select(entity => entity.RegistrationNumber).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        var extra = registered.Where(option => !confirmed.Contains(option.RegistrationNumber ?? string.Empty)).ToArray();
+        var all = entities.Where(entity => entity.RegistrationNumber is not null)
+            .Concat(extra)
+            .Concat(entities.Where(entity => entity.RegistrationNumber is null))
+            .ToArray();
+        var pickConfirmed = response.Status == IdentityResolutionStatus.Resolved &&
+                            entities.Any(entity => entity.TemporaryId == response.RecommendedEntityId && entity.RegistrationNumber is not null);
+        if (pickConfirmed || extra.Length == 0) return response with { Entities = all };
+
+        return response with
+        {
+            Status = IdentityResolutionStatus.Ambiguous,
+            AmbiguityType = response.AmbiguityType == IdentityAmbiguityType.None ? IdentityAmbiguityType.NameCollision : response.AmbiguityType,
+            RecommendedEntityId = null,
+            Entities = all,
+            Message = "Choose the company to research. Entries with a tax code were found in the business registry.",
+        };
+    }
+
+    private async Task<IdentityOption?> FindRegisteredAsync(IdentityOption entity, CancellationToken cancellationToken)
+    {
+        // A one-word name ("Sun Group" is "sun" once legal forms are removed) is shared by
+        // too many registered companies to confirm anything.
+        foreach (var name in new[] { entity.LegalName, entity.DisplayName }
+                     .Where(name => CompanyNames.Core(name).Contains(' ', StringComparison.Ordinal)).Distinct())
+        {
+            var exact = (await registrySearch!.FindAsync(name!, cancellationToken))
+                .Where(option => option.RelationshipToQuery == IdentityRelationshipToQuery.Exact)
+                .ToArray();
+            if (exact.Length == 1) return exact[0];
+        }
+
+        return null;
     }
 
     private static IdentityResolutionResponse CreateExactNameResponse(

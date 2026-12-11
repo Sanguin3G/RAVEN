@@ -66,7 +66,8 @@ public sealed partial class CompanyVerificationService(
             FirstOf(company.RegistrationNumber, profile?.RegistrationNumberOrTaxId),
             FirstOf(company.LegalName, profile?.LegalName),
             FirstOf(company.Website, profile?.Website),
-            FirstOf(company.Country, profile?.Country));
+            FirstOf(company.Country, profile?.Country),
+            company.Name);
         var snapshot = await registry.GetLatestAsync(companyId, cancellationToken);
 
         // A registry page for another tax code describes another company (search often
@@ -146,6 +147,16 @@ public sealed partial class CompanyVerificationService(
         {
             return new(key, label, VerificationOutcome.Fail,
                 $"The registry page lists tax code {snapshot.TaxId}, but this company's tax ID on record is {entered}. It may describe a different company.", snapshot.SourceUrl);
+        }
+
+        // Without a tax code, a page whose names share no distinctive word with this
+        // company is a namesake found by search ("70mai" and CÔNG TY CỔ PHẦN TAIMAI VIỆT NAM).
+        string?[] ours = [company.Name, company.LegalName], theirs = [snapshot.LegalName, snapshot.InternationalName];
+        if (string.IsNullOrWhiteSpace(entered) && CompanyNames.HasDistinctiveWord(ours) && CompanyNames.HasDistinctiveWord(theirs) &&
+            !CompanyNames.ShareDistinctiveWord(ours, theirs))
+        {
+            return new(key, label, VerificationOutcome.Fail,
+                $"The registry page is for \"{snapshot.LegalName}\" ({snapshot.TaxId}), whose name shares nothing with this company's. It is probably a namesake.", snapshot.SourceUrl);
         }
 
         if (!string.IsNullOrWhiteSpace(company.LegalName) && snapshot.LegalName is not null &&
@@ -228,7 +239,7 @@ public sealed partial class CompanyVerificationService(
         return new(key, label, domains.Length >= IndependentSourcesWanted ? VerificationOutcome.Pass : VerificationOutcome.Warn, detail);
     }
 
-    private sealed record IdentityFacts(string? TaxId, string? LegalName, string? Website, string? Country);
+    private sealed record IdentityFacts(string? TaxId, string? LegalName, string? Website, string? Country, string? Name = null);
 
     private sealed record SourceFacts(string Url, string? Domain, SourceKind Kind, string? Content);
 

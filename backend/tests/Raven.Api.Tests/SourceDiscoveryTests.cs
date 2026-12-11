@@ -1,5 +1,6 @@
 using Raven.Api.Features.Companies;
 using Raven.Api.Features.Research;
+using Raven.Api.Features.Research.Intelligence;
 using Raven.Api.Features.Search;
 
 namespace Raven.Api.Tests;
@@ -7,6 +8,18 @@ namespace Raven.Api.Tests;
 public sealed class SourceDiscoveryTests
 {
     private readonly SourceUrlNormalizer normalizer = new();
+
+    [Fact]
+    public void A_vietnamese_tax_code_searches_the_registry_page_that_carries_it()
+    {
+        var withCode = ResearchDiscoveryCoordinator.BuildInitialQueries(
+            new ResearchIdentityInput("Vinamilk", null, null, "Vietnam", "0300588569", null, null));
+        var foreign = ResearchDiscoveryCoordinator.BuildInitialQueries(
+            new ResearchIdentityInput("Alphabet", null, null, "United States", "61-1767919", null, null));
+
+        Assert.Contains("site:masothue.com \"0300588569\"", withCode);
+        Assert.Contains("\"61-1767919\" \"Alphabet\" business registration", foreign);
+    }
 
     [Theory]
     [InlineData("https://EXAMPLE.com/about/#team", "https://example.com/about")]

@@ -53,7 +53,7 @@ export interface ProfileGenerationResponse {
   model: string;
   promptTemplateVersion: string;
   durationMs: number;
-  failure?: { code: string; message: string } | null;
+  failure?: { code: string; message: string; retryable?: boolean } | null;
 }
 
 export type ProfileEvidenceSource = Pick<SourceDocument, "id" | "url" | "title" | "sourceDomain" | "sourceKind" | "iconUrl" | "contentPreview" | "retrievedAt" | "crawlerProvider">;
