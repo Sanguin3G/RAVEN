@@ -25,7 +25,9 @@ const tabs: Array<{ id: DossierTab; label: string }> = [
 
 export function CompanyDossier({ company, profile, sources, research, tracking, monitoring, coverage, investigations, initialEnrichmentTargets, initialEnrichmentArtifactId, initialManagedResearchInvestigationId, initialChatCapability, initialChatQuestion, initialBriefingId, initialBriefingVersionNumber, openEnrichment, onProfileConfirmed, onOpenProfileImprovement, activeTab, initialTab = "overview", onTabChange }: CompanyDossierProps) {
   const [internalTab, setInternalTab] = useState<DossierTab>(initialTab);
-  const [assistantCollapsed, setAssistantCollapsed] = useState(false);
+  // On a narrow window the assistant would cover the dossier: start it closed unless a link opened a chat.
+  const [assistantCollapsed, setAssistantCollapsed] = useState(() =>
+    !initialChatCapability && !initialChatQuestion && window.matchMedia?.("(max-width: 1199px)").matches === true);
   const [externalAssist, setExternalAssist] = useState<{ targets?: ResearchTarget[]; objective?: string } | null>(null);
   const [materialReview, setMaterialReview] = useState<{ targets: ResearchTarget[]; id: string; kind: "saved" | "managed" } | null>(null);
   const [briefingSeedId, setBriefingSeedId] = useState<string | null>(null);

@@ -1,7 +1,9 @@
 .page { width: 100%; }
 .workspace { align-items: start; display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1.55fr) minmax(18rem, 0.75fr); }
 .primaryColumn, .contextColumn { display: grid; gap: 1.25rem; min-width: 0; }
-.contextColumn { position: sticky; top: calc(var(--topbar-height, 4.35rem) + 1rem); }
+/* Sticky, but never taller than the window: otherwise the research controls below the
+   activity list can't be reached on short screens. */
+.contextColumn { max-height: calc(100vh - var(--topbar-height, 4.35rem) - 2rem); overflow-y: auto; overscroll-behavior: contain; position: sticky; scrollbar-gutter: stable; top: calc(var(--topbar-height, 4.35rem) + 1rem); }
 .identityPanel, .matchPanel, .sourcesPanel, .evidencePanel, .failurePanel, .contextPanel { min-width: 0; }
 .compactContext { align-items: center; background: color-mix(in srgb, var(--primary) 9%, var(--surface-raised)); border: 1px solid color-mix(in srgb, var(--primary) 34%, var(--border)); border-radius: 6px; display: flex; gap: 0.65rem; min-width: 0; padding: 0.55rem 0.65rem; }
 .compactContextIcon { align-items: center; background: color-mix(in srgb, var(--primary) 16%, var(--surface-raised)); border: 1px solid color-mix(in srgb, var(--primary) 38%, var(--border)); border-radius: 5px; color: var(--primary); display: inline-flex; flex: 0 0 auto; font-size: 0.66rem; font-weight: 900; height: 1.9rem; justify-content: center; width: 1.9rem; }
@@ -111,7 +113,7 @@
 
 @media (max-width: 760px) {
   .workspace { grid-template-columns: 1fr; }
-  .contextColumn { position: static; }
+  .contextColumn { max-height: none; overflow: visible; position: static; }
   .formGrid { grid-template-columns: 1fr; }
   .matchCard, .overrideBox, .profileNextStep { align-items: stretch; display: grid; grid-template-columns: 1fr; }
   .sectionSummary { align-items: start; }

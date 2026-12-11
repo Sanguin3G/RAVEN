@@ -283,3 +283,17 @@ it("uses Resilient as the ordered fallback preset", async () => {
   expect(screen.getByText("Brave Search → Exa Search & Contents")).toBeInTheDocument();
   expect(screen.getByText("Crawl4AI Local → Exa Search & Contents")).toBeInTheDocument();
 });
+
+it("does not wait for the provider status check before enabling the form", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/api/settings/research")) return jsonResponse(settings);
+    if (url.endsWith("/api/system/provider-status")) return new Promise<Response>(() => undefined);
+    return jsonResponse({}, 404);
+  });
+
+  renderWithRouter(<SettingsPage />, "/settings");
+
+  await waitFor(() => expect(screen.queryByText("Loading saved settings…")).not.toBeInTheDocument());
+  expect(screen.getByRole("radio", { name: /^Deterministic only/ })).toBeEnabled();
+});

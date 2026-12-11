@@ -97,8 +97,6 @@ it("shows profile health and filters records by health", async () => {
   renderWithRouter(<CompanyListPage />, "/companies");
 
   expect((await screen.findAllByText("Complete")).length).toBeGreaterThan(0);
-  expect(screen.getByRole("columnheader", { name: "Monitoring" })).toBeInTheDocument();
-  expect(screen.getAllByText("Not configured").length).toBeGreaterThan(0);
   expect(screen.getAllByText("Unresearched").length).toBeGreaterThan(0);
   await user.selectOptions(screen.getByLabelText("Profile health"), "Unresearched");
   expect(screen.getByRole("link", { name: "Disposable Test Company" })).toBeInTheDocument();

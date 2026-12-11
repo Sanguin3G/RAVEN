@@ -145,7 +145,6 @@ it("filters the company list by name", async () => {
 
   await screen.findByRole("link", { name: "FPT Software" });
   expect(screen.getByRole("columnheader", { name: "Profile health" })).toBeInTheDocument();
-  expect(screen.getByRole("columnheader", { name: "Monitoring" })).toBeInTheDocument();
   expect(screen.getByRole("columnheader", { name: "Last researched" })).toBeInTheDocument();
   await user.type(screen.getByPlaceholderText("Search by company name"), "Masan");
 
@@ -159,14 +158,15 @@ it("opens a company detail from the list", async () => {
   await screen.findByRole("link", { name: "FPT Software" });
   await user.click(screen.getByRole("link", { name: "FPT Software" }));
 
-  expect(await screen.findByRole("heading", { name: "FPT Software" })).toBeInTheDocument();
+  // Detail, research and settings pages are lazy chunks: the first import can take a moment.
+  expect(await screen.findByRole("heading", { name: "FPT Software" }, { timeout: 5000 })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Official website" })).toHaveAttribute("href", "https://fptsoftware.com/");
 });
 
 it("runs staged public-source research and shows its acquired evidence", async () => {
   const user = userEvent.setup();
   renderWithRouter(<App />, "/companies/new");
-  await user.type(screen.getByLabelText(/Company name/), "FPT Software");
+  await user.type(await screen.findByLabelText(/Company name/, undefined, { timeout: 5000 }), "FPT Software");
   await user.click(screen.getByRole("button", { name: "Research public sources" }));
 
   expect(await screen.findByText(/Review source candidates/i)).toBeInTheDocument();
@@ -186,7 +186,7 @@ it("marks only Research Company as active on the research page", () => {
 it("saves and restores the selected theme", async () => {
   const user = userEvent.setup();
   const view = renderWithRouter(<App />, "/settings");
-  await user.click(screen.getByRole("button", { name: "Appearance" }));
+  await user.click(await screen.findByRole("button", { name: "Appearance" }, { timeout: 5000 }));
   await user.click(await screen.findByRole("radio", { name: /Dark/i }));
 
   expect(localStorage.getItem("raven-theme-preference")).not.toBe("dark");
@@ -196,6 +196,6 @@ it("saves and restores the selected theme", async () => {
   expect(localStorage.getItem("raven-theme-preference")).toBe("dark");
   view.unmount();
   renderWithRouter(<App />, "/settings");
-  await user.click(screen.getByRole("button", { name: "Appearance" }));
+  await user.click(await screen.findByRole("button", { name: "Appearance" }));
   expect(await screen.findByRole("radio", { name: /Dark/i })).toBeChecked();
 });

@@ -162,27 +162,22 @@ export function SettingsPage() {
       setModelAvailabilityMessage(catalog.message);
       setModelOptions(catalog.models.map(model => ({ value: model.id, label: model.displayName, description: model.description, availability: model.availability })));
     }).catch(() => undefined);
-    Promise.allSettled([getResearchSettings(), getProviderStatus(), getProviderHealth()]).then(([settingsResult, providerResult, healthResult]) => {
+    // Provider status probes the crawler, which can take seconds when it is down, so it fills
+    // in on its own instead of keeping the whole form disabled.
+    void getProviderStatus().then(status => { if (active) setProviders(status); }).catch(() => undefined);
+    void getProviderHealth().then(health => { if (active) setProviderHealth(health); }).catch(() => undefined);
+    getResearchSettings().then(value => {
       if (!active) return;
-
-      if (settingsResult.status === "fulfilled") {
-        const loadedSettings = parseResearchSettings(settingsResult.value);
-        if (loadedSettings) {
-          setSavedSettings(loadedSettings);
-          setDraft(loadedSettings);
-        } else {
-          setError("RAVEN returned an invalid research settings response. Defaults are shown until the API is updated.");
-        }
+      const loadedSettings = parseResearchSettings(value);
+      if (loadedSettings) {
+        setSavedSettings(loadedSettings);
+        setDraft(loadedSettings);
       } else {
-        setError("RAVEN could not load persistent research settings. Defaults are shown until the API is available.");
+        setError("RAVEN returned an invalid research settings response. Defaults are shown until the API is updated.");
       }
-
-      if (providerResult.status === "fulfilled") {
-        setProviders(providerResult.value);
-      }
-      if (healthResult.status === "fulfilled") setProviderHealth(healthResult.value);
-      setLoading(false);
-    });
+    }, () => {
+      if (active) setError("RAVEN could not load persistent research settings. Defaults are shown until the API is available.");
+    }).finally(() => { if (active) setLoading(false); });
 
     return () => { active = false; };
   }, []);
