@@ -1,10 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.EntityFrameworkCore;
-using Raven.Api.Data;
 
 namespace Raven.Api.Features.Verification;
-
-public sealed record CompanyVerificationResponse(RegistrySnapshot? Registry);
 
 public static class VerificationEndpoints
 {
@@ -13,7 +9,7 @@ public static class VerificationEndpoints
         app.MapGet("/api/companies/{id:guid}/verification", GetAsync)
             .WithTags("Companies")
             .WithName("GetCompanyVerification")
-            .WithSummary("Rule-based checks on a company's standing, computed from stored sources")
+            .WithSummary("Rule-based legitimacy checks from the registry, stored sources and domain records")
             .Produces<CompanyVerificationResponse>(StatusCodes.Status200OK)
             .Produces(StatusCodes.Status404NotFound);
         return app;
@@ -21,11 +17,10 @@ public static class VerificationEndpoints
 
     private static async Task<Results<Ok<CompanyVerificationResponse>, NotFound>> GetAsync(
         Guid id,
-        RavenDbContext db,
-        IRegistrySnapshotService registry,
+        ICompanyVerificationService verification,
         CancellationToken cancellationToken)
     {
-        if (!await db.Companies.AnyAsync(company => company.Id == id, cancellationToken)) return TypedResults.NotFound();
-        return TypedResults.Ok(new CompanyVerificationResponse(await registry.GetLatestAsync(id, cancellationToken)));
+        var result = await verification.VerifyAsync(id, cancellationToken);
+        return result is null ? TypedResults.NotFound() : TypedResults.Ok(result);
     }
 }

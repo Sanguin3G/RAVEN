@@ -153,6 +153,21 @@ public sealed class TrustLayerTests
         Assert.Contains(warnings, w => w.Contains("not the supplied 0101248141"));
     }
 
+    [Fact]
+    public void Registry_page_is_not_used_when_a_sourced_tax_code_disagrees()
+    {
+        var registry = Registry(new MaSoThueParsedFacts("Công ty luật TNHH Alphabet", "0107364225", null, null, null, "Đang hoạt động", []));
+        var candidate = new CompanyProfileCandidate { LegalName = "Alphabet Inc.", RegistrationNumberOrTaxId = "61-1767919" };
+        var warnings = new List<string>();
+
+        RegistryFacts.Apply(candidate, new ProfileIdentityHints(), [registry], warnings);
+
+        Assert.Equal("Alphabet Inc.", candidate.LegalName);
+        Assert.Equal("61-1767919", candidate.RegistrationNumberOrTaxId);
+        Assert.Null(candidate.LegalStatus);
+        Assert.Contains(warnings, w => w.Contains("may describe a different company"));
+    }
+
     private static SourceDocument Source(string content, SourceKind kind = SourceKind.OfficialWebsite, string? facts = null) => new()
     {
         Url = "https://example.com/page",

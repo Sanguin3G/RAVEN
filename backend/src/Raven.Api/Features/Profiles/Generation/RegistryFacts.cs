@@ -16,6 +16,9 @@ public static class RegistryFacts
     private static readonly JsonSerializerOptions JsonOptions = new() { PropertyNameCaseInsensitive = true };
     private static readonly MaSoThueSourceParser Parser = new();
 
+    private static bool IsMalformedVietnameseCode(string value) =>
+        Digits(value).Length is 10 or 13 && !VietnamTaxCode.IsValid(value);
+
     public static bool IsRegistrySource(SourceKind kind) =>
         kind is SourceKind.OfficialBusinessRegistry or SourceKind.BusinessDirectory or SourceKind.BusinessRegistry;
 
@@ -43,6 +46,17 @@ public static class RegistryFacts
         if (hintedTaxId is not null && registryTaxId is not null && Digits(hintedTaxId) != Digits(registryTaxId))
         {
             warnings.Add($"Registry source '{source.Url}' lists tax code {registryTaxId}, not the supplied {hintedTaxId}; its facts were not used.");
+            return;
+        }
+
+        // Without a supplied code, a different well-formed tax code that survived quote
+        // grounding means two sources describe two companies. Do not pick one silently.
+        if (hintedTaxId is null && registryTaxId is not null &&
+            candidate.RegistrationNumberOrTaxId is { } sourcedTaxId &&
+            Digits(sourcedTaxId) != Digits(registryTaxId) && !IsMalformedVietnameseCode(sourcedTaxId))
+        {
+            warnings.Add($"Registry source '{source.Url}' lists tax code {registryTaxId}, but other sources give {sourcedTaxId}. " +
+                         "It may describe a different company; its facts were not used. Confirm the tax code and research again.");
             return;
         }
 

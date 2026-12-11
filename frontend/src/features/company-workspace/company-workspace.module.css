@@ -1556,3 +1556,47 @@
   color: var(--text-muted);
   font-size: 0.8rem;
 }
+
+.verificationList {
+  display: grid;
+  gap: 0.7rem;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.verificationList li {
+  align-items: flex-start;
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: auto 1fr;
+}
+
+.verificationList strong {
+  font-size: 0.9rem;
+}
+
+.verificationList p {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+  margin: 0.1rem 0 0;
+}
+
+.verificationIcon {
+  flex: none;
+  font-size: 1.2rem;
+  margin-top: 0.05rem;
+}
+
+.verificationList li[data-outcome="Pass"] .verificationIcon { color: var(--success); }
+.verificationList li[data-outcome="Warn"] .verificationIcon { color: var(--warning); }
+.verificationList li[data-outcome="Fail"] .verificationIcon { color: var(--danger); }
+.verificationList li[data-outcome="Unknown"] .verificationIcon { color: var(--text-muted); }
+
+.verificationNote {
+  border-top: 1px solid var(--border);
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  margin: 0.9rem 0 0;
+  padding-top: 0.6rem;
+}

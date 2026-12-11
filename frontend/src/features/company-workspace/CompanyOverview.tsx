@@ -12,6 +12,7 @@ import { getBriefings, type BriefingListItem } from "../../api/briefings";
 import { getProfileReadiness, hasUsableAcceptedProfile } from "../../utils/profileReadiness";
 import { getRuntimeConfig } from "../../api/system";
 import { getCompanyVerification, type CompanyVerification } from "../../api/verification";
+import { VerificationPanel } from "./VerificationPanel";
 import { isAdverseStatus, isSupported, legalStatusLabels, quoteFor, type CompanyLegalStatus } from "../../utils/profileVerification";
 
 export interface CompanyOverviewProps {
@@ -222,6 +223,8 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
           <div className={styles.sectionHeader}><h2 id="dossier-about-heading">About</h2><span>Accepted facts only</span></div>
           {summary ? <p className={styles.summary}>{summary}{!verified("summary") && <> <UnverifiedTag /></>}</p> : <p className={styles.summary}><UnknownValue /> - generate a profile from acquired evidence to add a grounded description.</p>}
         </section>
+
+        <VerificationPanel verification={verification} />
 
         <section className={styles.section} aria-labelledby="dossier-glance-heading">
           <div className={styles.sectionHeader}><h2 id="dossier-glance-heading">At a glance</h2></div>

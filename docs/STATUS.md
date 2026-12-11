@@ -77,6 +77,17 @@ Provider credential checkpoint in progress — 29 Sep 2026, branch `refactor/dep
 - Export finalization now runs SQLite `VACUUM` so removed data is not retained in free pages. The existing public seed was compacted from 13,348,864 to 4,845,568 bytes and passed integrity/FK checks with zero users and credentials. This operation did not touch the developer or local presentation databases.
 - CI run 37122389555 passed all three jobs: backend Release build and 356/356 tests; frontend 109/109 tests across 21 files and production build; both Docker images and container smoke for empty/seeded startup, HTTPS-proxied Admin login, anonymous API rejection, SPA deep links, and session/data preservation across restart. Local backend tests also passed (356/356), EF reported no pending model changes, and `git diff --check` passed. Actual deployment is deferred by user instruction; live provider and deployed smoke are future host acceptance checks rather than merge gates.
 
+## Trust and verification checkpoint — 11 Dec 2026
+
+Branch `refactor/review-pass`, not yet merged:
+
+- Added quote grounding, registry facts, legal status, Vietnamese tax-code checksum validation, and rule-based verification checks (`GET /api/companies/{id}/verification`), plus the Gemini 4 Hydrogen model catalog and xunit v3 on Microsoft.Testing.Platform.
+- Backend Release build: no warnings. 403/403 tests passed. EF reports no pending model changes after `AddEvidenceQuotes`.
+- Frontend: 115/115 tests across 22 files passed. The production build passed; the main chunk is still above Vite's 500 kB advisory.
+- Local run on a scratch copy of the bundled seed showed the verification panel on all seven seeded companies. Live RDAP returned the 1995 registration date for fpt.com. Alphabet Inc. was flagged because its stored directory page belongs to a Vietnamese law firm with a different tax code.
+- MaSoThue parsing was checked against the live FPT page on 11 Dec 2026.
+- Not validated: profile generation against live Gemini with the stricter quote requirement; a GitHub Actions run of this branch.
+
 ## Compatibility
 
 Historical migrations remain unchanged. Legacy persisted provider identifiers are normalized to supported provider priorities when settings are read. Historical research and profile records remain readable; explicit profile confirmation remains the accepted-profile mutation boundary.

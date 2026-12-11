@@ -60,6 +60,26 @@ describe("CompanyOverview verification", () => {
     expect(screen.getByText("Not at registered address", { selector: "span" })).toBeInTheDocument();
   });
 
+  it("lists rule-based verification checks with a summary", async () => {
+    const checks = [
+      { key: "registry-status", label: "Registry status", outcome: "Fail", detail: "Reported as closed.", sourceUrl: "https://masothue.com/0101248141" },
+      { key: "independent-sources", label: "Independent coverage", outcome: "Warn", detail: "No stored news page mentions the company." },
+      { key: "tax-code", label: "Tax code format", outcome: "Pass", detail: "0101248141 has a valid check digit." },
+      { key: "domain-age", label: "Website domain age", outcome: "Unknown", detail: "The .vn registry offers no public RDAP lookup." },
+    ];
+    vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => String(input).endsWith("/verification")
+      ? new Response(JSON.stringify({ registry: null, checks, checkedAt: "2026-12-11T00:00:00Z" }), { status: 200 })
+      : new Response("[]", { status: 200 })));
+
+    renderOverview(baseProfile);
+
+    const panel = (await screen.findByRole("heading", { name: "Verification" })).closest("section")!;
+    expect(panel).toHaveTextContent("1 failed · 1 warning · 1 passed · 1 not checked");
+    expect(within(panel).getByRole("img", { name: "Failed" })).toBeInTheDocument();
+    expect(within(panel).getByRole("link", { name: "Source" })).toHaveAttribute("href", "https://masothue.com/0101248141");
+    expect(panel).toHaveTextContent("No AI is involved");
+  });
+
   it("flags values that no cited source supports", () => {
     renderOverview(baseProfile);
 

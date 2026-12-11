@@ -65,7 +65,7 @@ builder.Services.AddCors(options => options.AddPolicy("DevelopmentFrontend", pol
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
 }));
 builder.Services.AddCompanyFeatures();
-builder.Services.AddScoped<IRegistrySnapshotService, RegistrySnapshotService>();
+builder.Services.AddVerificationFeatures();
 builder.Services.AddScoped<ITargetedProfileUpdateService, TargetedProfileUpdateService>();
 builder.Services.AddScoped<IResearchSettingsStore, EfResearchSettingsStore>();
 builder.Services.AddScoped<IResearchSettingsService, ResearchSettingsService>();

@@ -15,8 +15,21 @@ export interface RegistrySnapshot {
   sourceKind: string;
 }
 
+export type VerificationOutcome = "Unknown" | "Pass" | "Warn" | "Fail";
+
+/** One rule-based check; the server computes it without a model. */
+export interface VerificationCheck {
+  key: string;
+  label: string;
+  outcome: VerificationOutcome;
+  detail: string;
+  sourceUrl?: string | null;
+}
+
 export interface CompanyVerification {
   registry?: RegistrySnapshot | null;
+  checks?: VerificationCheck[];
+  checkedAt?: string;
 }
 
 export function getCompanyVerification(companyId: string) {

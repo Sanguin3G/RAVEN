@@ -88,6 +88,17 @@ Model output is checked by code before anyone reviews it, and registry facts byp
 - **Registry facts** (`RegistryFacts`). Legal name, tax ID, legal status and (if empty) registered address come from the parsed registry or business-directory page, replacing the model's values with a review warning on conflict. A page whose tax code differs from the one the user supplied is ignored.
 - **Legal status**. `CompanyLegalStatus` (Active, Suspended, NotAtRegisteredAddress, Closed) is stored on the profile and also read live by `GET /api/companies/{id}/verification` from the newest stored registry page, so profiles accepted earlier show current standing. Adverse states show a banner on the Overview.
 - **Tax-code checksum** (`VietnamTaxCode`). Malformed Vietnamese tax codes are rejected at identity preflight and stripped from generated profiles.
+- **Namesake guard**. A registry page whose tax code differs from the supplied code, or from a well-formed code that other sources state, is reported and its facts are not used.
+- **Verification checks** (`CompanyVerificationService`, `GET /api/companies/{id}/verification`). Rule-based checks, recomputed on request with no model involved:
+  - registry status;
+  - tax-code checksum;
+  - match between the company record and the registry;
+  - operating history from the registry start date;
+  - website domain age;
+  - whether the company's own site shows its tax code;
+  - how many independent sites (news, job boards, LinkedIn, third parties) mention it.
+
+  Each check returns Pass, Warn, Fail or Unknown, and a missing input gives Unknown rather than a guess. Domain age uses RDAP through IANA's bootstrap file, so each domain is queried only at its own registry, with results cached for a day. The `.vn` registry publishes no RDAP, so `.vn` domains report Unknown. Sanctions screening and LEI lookups are not included.
 
 ## Runtime model preferences
 
