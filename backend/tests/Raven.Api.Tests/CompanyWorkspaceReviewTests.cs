@@ -158,7 +158,7 @@ public sealed class CompanyWorkspaceReviewTests
     }
 
     [Fact]
-    public async Task Workspace_review_keeps_deterministic_findings_when_ai_is_unavailable()
+    public void Workspace_review_combines_duplicate_and_sparse_findings()
     {
         var duplicateOne = Snapshot("FPT Software", website: "https://fptsoftware.com", country: "Vietnam");
         var duplicateTwo = Snapshot("FPT Software", website: "fptsoftware.com/about", country: "Vietnam");
@@ -168,8 +168,7 @@ public sealed class CompanyWorkspaceReviewTests
         });
         var archived = Snapshot("Archived", isArchived: true);
 
-        var service = new CompanyWorkspaceReviewService(aiProvider: new ThrowingAiProvider());
-        var result = await service.ReviewAsync(new WorkspaceReviewRequest(
+        var result = new CompanyWorkspaceReviewService().Review(new WorkspaceReviewRequest(
             [duplicateOne, duplicateTwo, sparse, archived],
             IncludeArchived: false,
             AsOf: AsOf));
@@ -180,23 +179,6 @@ public sealed class CompanyWorkspaceReviewTests
             recommendation.Kind == WorkspaceReviewRecommendationKind.PossibleDuplicate);
         Assert.Contains(result.Recommendations, recommendation =>
             recommendation.Kind == WorkspaceReviewRecommendationKind.SparseProfile);
-        Assert.False(result.AiUsed);
-        Assert.Contains("deterministic", result.AiWarning, StringComparison.OrdinalIgnoreCase);
-    }
-
-    [Fact]
-    public async Task Workspace_review_accepts_ai_alias_suggestions_only_as_non_mutating_review_cards()
-    {
-        var company = Snapshot("FPT Information System", country: "Vietnam");
-        var service = new CompanyWorkspaceReviewService(aiProvider: new StubAiProvider(company.Company.Id));
-
-        var result = await service.ReviewAsync(new WorkspaceReviewRequest([company], IncludeAiSuggestions: true));
-
-        var alias = Assert.Single(result.Recommendations, item => item.IsAiGenerated);
-        Assert.Equal(WorkspaceReviewRecommendationKind.PossibleAlias, alias.Kind);
-        Assert.Equal(company.Company.Id, alias.CompanyId);
-        Assert.True(result.AiUsed);
-        Assert.Empty(result.DuplicateGroups);
     }
 
     [Fact]
@@ -371,28 +353,5 @@ public sealed class CompanyWorkspaceReviewTests
         profile.Markets.Add(new ProfileMarket("Vietnam"));
         profile.Leadership.Add(new ProfileLeader("A. Executive", "CEO"));
         profile.Locations.Add(new ProfileLocation("Hanoi", Country: "Vietnam"));
-    }
-
-    private sealed class ThrowingAiProvider : IWorkspaceReviewAiProvider
-    {
-        public Task<WorkspaceReviewAiResult> ReviewAsync(
-            WorkspaceReviewAiRequest request,
-            CancellationToken cancellationToken = default) =>
-            throw new InvalidOperationException("AI unavailable in this test.");
-    }
-
-    private sealed class StubAiProvider(Guid companyId) : IWorkspaceReviewAiProvider
-    {
-        public Task<WorkspaceReviewAiResult> ReviewAsync(
-            WorkspaceReviewAiRequest request,
-            CancellationToken cancellationToken = default) =>
-            Task.FromResult(new WorkspaceReviewAiResult(
-            [
-                new WorkspaceReviewAiSuggestion(
-                    WorkspaceReviewRecommendationKind.PossibleAlias,
-                    companyId,
-                    "Possible alias",
-                    "The name may be an alternate spelling for another workspace record.")
-            ]));
     }
 }

@@ -31,9 +31,7 @@ const review = {
     { companyId: firstId, name: "FPT Software", website: "https://fptsoftware.com", country: "Vietnam" },
     { companyId: duplicateId, name: "FPT Software", website: "https://fptsoftware.com", country: "Vietnam" },
   ] }],
-  recommendations: [{ kind: "SparseProfile", companyId: sparseId, title: "Company has not been researched", summary: "No accepted profile or research evidence is recorded.", relatedCompanyIds: [], reasons: ["No accepted profile"], healthStatus: "Unresearched", isAiGenerated: false }],
-  aiUsed: false,
-  aiWarning: null,
+  recommendations: [{ kind: "SparseProfile", companyId: sparseId, title: "Company has not been researched", summary: "No accepted profile or research evidence is recorded.", relatedCompanyIds: [], reasons: ["No accepted profile"], healthStatus: "Unresearched" }],
 };
 
 const mergePreview = {

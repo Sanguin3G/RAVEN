@@ -153,8 +153,7 @@ public sealed record CompanyDuplicateGroup(
 public sealed record WorkspaceReviewRequest(
     IReadOnlyCollection<CompanyWorkspaceSnapshot> Companies,
     bool IncludeArchived = false,
-    DateTimeOffset? AsOf = null,
-    bool IncludeAiSuggestions = true);
+    DateTimeOffset? AsOf = null);
 
 public sealed record WorkspaceReviewCompany(
     Guid CompanyId,
@@ -168,8 +167,7 @@ public sealed record WorkspaceReviewRecommendation(
     string Summary,
     IReadOnlyList<Guid> RelatedCompanyIds,
     IReadOnlyList<string> Reasons,
-    CompanyHealthStatus? HealthStatus = null,
-    bool IsAiGenerated = false);
+    CompanyHealthStatus? HealthStatus = null);
 
 /// <summary>Compact durable research state shown in Workspace Review.</summary>
 public sealed record WorkspaceResearchReviewItem(
@@ -189,9 +187,7 @@ public sealed record WorkspaceResearchReviewItem(
 public sealed record WorkspaceReviewResponse(
     IReadOnlyList<WorkspaceReviewCompany> Companies,
     IReadOnlyList<CompanyDuplicateGroup> DuplicateGroups,
-    IReadOnlyList<WorkspaceReviewRecommendation> Recommendations,
-    bool AiUsed = false,
-    string? AiWarning = null)
+    IReadOnlyList<WorkspaceReviewRecommendation> Recommendations)
 {
     public IReadOnlyList<WorkspaceResearchReviewItem> ResearchReady { get; init; } = [];
     public IReadOnlyList<WorkspaceResearchReviewItem> ResearchIssues { get; init; } = [];
@@ -214,39 +210,7 @@ public interface ICompanyHealthEvaluator
         DateTimeOffset? asOf = null);
 }
 
-/// <summary>
-/// Optional AI boundary. It may propose review cards, but has no operation for
-/// archive, delete, merge, or identity mutation.
-/// </summary>
-public interface IWorkspaceReviewAiProvider
-{
-    Task<WorkspaceReviewAiResult> ReviewAsync(
-        WorkspaceReviewAiRequest request,
-        CancellationToken cancellationToken = default);
-}
-
-public sealed record WorkspaceReviewAiRequest(
-    IReadOnlyList<WorkspaceReviewCompany> Companies,
-    IReadOnlyList<CompanyDuplicateGroup> DuplicateGroups,
-    IReadOnlyList<WorkspaceReviewRecommendation> DeterministicRecommendations);
-
-public sealed record WorkspaceReviewAiSuggestion(
-    WorkspaceReviewRecommendationKind Kind,
-    Guid CompanyId,
-    string Title,
-    string Summary,
-    IReadOnlyList<Guid>? RelatedCompanyIds = null,
-    IReadOnlyList<string>? Reasons = null);
-
-public sealed record WorkspaceReviewAiResult(
-    IReadOnlyList<WorkspaceReviewAiSuggestion> Suggestions,
-    string? Warning = null);
-
 public interface ICompanyWorkspaceReviewService
 {
     WorkspaceReviewResponse Review(WorkspaceReviewRequest request);
-
-    Task<WorkspaceReviewResponse> ReviewAsync(
-        WorkspaceReviewRequest request,
-        CancellationToken cancellationToken = default);
 }
