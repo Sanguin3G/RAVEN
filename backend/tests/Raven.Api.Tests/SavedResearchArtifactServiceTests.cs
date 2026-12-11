@@ -25,7 +25,7 @@ public sealed class SavedResearchArtifactServiceTests
             "  What is the company's outlook? ",
             "  The company is expanding into two new markets.  ",
             SavedResearchType.Deep,
-            "  gemini-3.8-flash  ",
+            "  gemini-4-hydrogen  ",
             [SourceOne, SourceTwo, SourceOne],
             conversationId,
             deepResearchRunId));
@@ -39,7 +39,7 @@ public sealed class SavedResearchArtifactServiceTests
         Assert.Equal(artifact.Summary, artifact.Result);
         Assert.Equal(CreatedAt, artifact.CreatedAt);
         Assert.Equal(SavedResearchType.Deep, artifact.ResearchType);
-        Assert.Equal("gemini-3.8-flash", artifact.Model);
+        Assert.Equal("gemini-4-hydrogen", artifact.Model);
         Assert.Equal(2, artifact.SourceCount);
         Assert.Equal([SourceOne, SourceTwo], artifact.SourceDocumentIds);
 

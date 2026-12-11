@@ -135,7 +135,7 @@ public sealed class ResearchExecutionInstrumentationTests
         var writer = new RecordingEventWriter();
         using var document = JsonDocument.Parse("{\"sections\":[]}");
         var provider = new FixedAiProvider(new AiModelResult(
-            "gemini", "gemini-3.8-flash", document.RootElement.Clone(), TimeSpan.FromMilliseconds(15)));
+            "gemini", "gemini-4-hydrogen", document.RootElement.Clone(), TimeSpan.FromMilliseconds(15)));
         var instrumented = new InstrumentedAiModelProvider(provider, writer, new ResearchExecutionContext());
 
         await instrumented.GenerateStructuredAsync(CreateRequest("research-briefing-v1"));

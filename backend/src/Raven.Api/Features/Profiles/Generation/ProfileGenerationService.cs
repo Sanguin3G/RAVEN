@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Raven.Api.Features.Ai;
+using Raven.Api.Features.Settings;
 
 namespace Raven.Api.Features.Profiles.Generation;
 
@@ -23,12 +24,15 @@ public sealed class ProfileGenerationService : IProfileGenerationService
     private readonly IAiModelProvider aiProvider;
     private readonly IProfileInputBuilder inputBuilder;
     private readonly ProfileGenerationOptions options;
+    private readonly IResearchSettingsService? settings;
 
     public ProfileGenerationService(
         IAiModelProvider aiProvider,
         IProfileInputBuilder inputBuilder,
-        ProfileGenerationOptions? options = null)
+        ProfileGenerationOptions? options = null,
+        IResearchSettingsService? settings = null)
     {
+        this.settings = settings;
         this.aiProvider = aiProvider ?? throw new ArgumentNullException(nameof(aiProvider));
         this.inputBuilder = inputBuilder ?? throw new ArgumentNullException(nameof(inputBuilder));
         this.options = options ?? new ProfileGenerationOptions();
@@ -40,7 +44,11 @@ public sealed class ProfileGenerationService : IProfileGenerationService
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var model = string.IsNullOrWhiteSpace(options.Model) ? "gemini-3.5-flash-lite" : options.Model.Trim();
+        var model = !string.IsNullOrWhiteSpace(options.Model)
+            ? options.Model.Trim()
+            : settings is null
+                ? GeminiModels.FlashLite
+                : (await settings.GetAsync(cancellationToken)).ProfileModel;
         var templateVersion = string.IsNullOrWhiteSpace(options.PromptTemplateVersion)
             ? ProfilePromptTemplateVersion
             : options.PromptTemplateVersion.Trim();

@@ -116,7 +116,6 @@ System endpoints:
 ```text
 GET /api/system/crawler-status
 GET /api/system/provider-status
-PUT /api/system/model-preferences
 GET /api/runtime-config
 GET /api/admin/provider-credentials                (Admin)
 PUT /api/admin/provider-credentials/{provider}     (Admin)
@@ -165,7 +164,7 @@ The API migrates SQLite and creates the Admin on startup. Sign in at `/login`, t
 | Exa Managed AI Research | `EXA_API_KEY` |
 | Google Maps Embed (browser-visible key) | `GOOGLE_MAPS_EMBED_API_KEY` or `GoogleMaps:EmbedApiKey` |
 | Crawl4AI Local | `CRAWL4AI_LOCAL_BASE_URL`, `CRAWL4AI_API_TOKEN` |
-| Gemini | `GEMINI_API_KEY`, optional `GEMINI_FAST_MODEL`, `GEMINI_DEEP_MODEL` |
+| Gemini | `GEMINI_API_KEY` (models are chosen per role in Settings) |
 | SQLite | `ConnectionStrings__Raven` |
 | Initial workspace Admin | `RAVEN_BOOTSTRAP_ADMIN_EMAIL`, `RAVEN_BOOTSTRAP_ADMIN_PASSWORD` |
 | Credential encryption master key | `RAVEN_CREDENTIAL_MASTER_KEY` (Base64-encoded 32 random bytes) |

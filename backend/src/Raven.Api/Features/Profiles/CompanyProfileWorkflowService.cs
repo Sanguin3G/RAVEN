@@ -200,7 +200,7 @@ public sealed class CompanyProfileWorkflowService(
     }
 
     private static ProfileGenerationResponse Failed(string code, string message, ProfileGenerationResult? result = null) =>
-        new(null, result?.Warnings ?? [message], result?.Provider ?? "gemini", result?.Model ?? "gemini-3.5-flash-lite",
+        new(null, result?.Warnings ?? [message], result?.Provider ?? "gemini", result?.Model ?? Raven.Api.Features.Ai.GeminiModels.FlashLite,
             result?.PromptTemplateVersion ?? ProfileGenerationService.ProfilePromptTemplateVersion,
             (long)(result?.Duration.TotalMilliseconds ?? 0), result?.Usage,
             result?.Failure ?? new Raven.Api.Features.Ai.AiFailure(code, message, false));

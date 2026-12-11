@@ -23,7 +23,7 @@ public sealed class ManagedResearchBriefPreviewServiceTests
         Assert.Equal("Các nguồn công khai cho biết gì về lãnh đạo và thị trường của FPT Software?", preview.Question);
         Assert.Contains("Tìm hiểu lãnh đạo và thị trường", provider.LastRequest?.Prompt, StringComparison.Ordinal);
         Assert.Contains("Preserve every topic", provider.LastRequest?.Prompt, StringComparison.Ordinal);
-        Assert.Equal("gemini-3.8-flash", provider.LastRequest?.Model);
+        Assert.Equal("gemini-4-hydrogen", provider.LastRequest?.Model);
         Assert.DoesNotContain("Investigations", provider.LastRequest?.Evidence.IdentityHints?.Keys ?? []);
         Assert.True(ManagedResearchBriefContext.MatchesContextRevision(Context(), preview.ContextRevision));
     }
@@ -129,7 +129,7 @@ public sealed class ManagedResearchBriefPreviewServiceTests
             GroundingMode.Auto, "gemini-3.5-flash-lite", "gemini-3.5-flash-lite", "gemini-3.5-flash-lite", true,
             ProviderPreset.Custom, ["brave"], ["crawl4ai-local"], DateTimeOffset.UtcNow,
             ManagedResearchProvider: "exa-agent", ManagedResearchDepth: ManagedResearchDepth.Standard,
-            ChatModel: "gemini-3.8-flash");
+            ChatModel: "gemini-4-hydrogen");
 
         public Task<ResearchSettingsResponse> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(response);
         public Task<ResearchSettingsResponse> UpdateAsync(UpdateResearchSettingsRequest request, CancellationToken cancellationToken = default) => Task.FromResult(response);

@@ -32,7 +32,7 @@ const fallbackSettings: ResearchSettings = {
   profileModel: "gemini-3.5-flash-lite",
   chatModel: "gemini-3.5-flash-lite",
   groundingModel: "gemini-3.5-flash-lite",
-  deepResearchModel: "gemini-3.8-flash",
+  deepResearchModel: "gemini-4-hydrogen",
   aiSourceRerankingEnabled: true,
   providerPreset: "LocalFirst",
   searchProviderPriority: ["brave"],
@@ -48,7 +48,7 @@ const fallbackSettings: ResearchSettings = {
 const fallbackModels: Array<{ value: string; label: string; description: string; availability: GeminiModelOption["availability"] }> = [
   { value: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", description: "Fast · high-throughput · good for identity and interactive tasks", availability: "Unverified" },
   { value: "gemini-3.5-flash", label: "Gemini 3.5 Flash", description: "Balanced capability and throughput for structured tasks", availability: "Unverified" },
-  { value: "gemini-3.8-flash", label: "Gemini 3.8 Flash", description: "Higher capability for synthesis and complex analysis", availability: "Unverified" },
+  { value: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen", description: "Highest capability for synthesis and complex analysis", availability: "Unverified" },
 ];
 
 

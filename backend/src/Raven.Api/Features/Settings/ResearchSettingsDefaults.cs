@@ -13,10 +13,10 @@ namespace Raven.Api.Features.Settings;
 /// </summary>
 public static class ResearchSettingsDefaults
 {
-    public const string ProfileModel = RuntimeModelPreferences.FlashLite;
-    public const string GroundingModel = RuntimeModelPreferences.FlashLite;
-    public const string DeepResearchModel = RuntimeModelPreferences.Flash;
-    public const string ChatModel = RuntimeModelPreferences.FlashLite;
+    public const string ProfileModel = GeminiModels.FlashLite;
+    public const string GroundingModel = GeminiModels.FlashLite;
+    public const string DeepResearchModel = GeminiModels.Hydrogen;
+    public const string ChatModel = GeminiModels.FlashLite;
     public const string ManagedResearchProvider = "exa-agent";
 
     public const string BraveSearchProvider = BraveProvider.ProviderId;

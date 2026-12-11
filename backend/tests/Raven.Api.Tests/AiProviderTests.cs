@@ -229,13 +229,13 @@ public sealed class AiProviderTests
     }
 
     [Fact]
-    public void Gemini_options_use_the_day_three_model_defaults()
+    public void Gemini_model_catalog_supports_hydrogen_and_upgrades_retired_flash()
     {
-        var options = new GeminiOptions();
-
-        Assert.Equal("gemini-3.5-flash-lite", options.FastModel);
-        Assert.Equal("gemini-3.8-flash", options.DeepModel);
-        Assert.Equal("v1beta", options.ApiVersion);
+        Assert.True(GeminiModels.IsSupported("gemini-4-hydrogen"));
+        Assert.False(GeminiModels.IsSupported("gemini-3.8-flash"));
+        Assert.Equal(GeminiModels.Hydrogen, GeminiModels.Normalize(" gemini-3.8-flash "));
+        Assert.Equal(GeminiModels.FlashLite, GeminiModels.Normalize("gemini-3.5-flash-lite"));
+        Assert.Equal("v1beta", new GeminiOptions().ApiVersion);
     }
 
     private static AiModelRequest CreateRequest() => new(

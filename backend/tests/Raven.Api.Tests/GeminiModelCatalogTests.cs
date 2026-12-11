@@ -22,7 +22,7 @@ public sealed class GeminiModelCatalogTests
                   "models": [
                     { "baseModelId": "gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"] },
                     { "baseModelId": "gemini-3.5-flash-001", "name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"] },
-                    { "baseModelId": "gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"] }
+                    { "baseModelId": "gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"] }
                   ]
                 }
                 """);
@@ -59,7 +59,7 @@ public sealed class GeminiModelCatalogTests
                 {
                   "models": [
                     { "baseModelId": "gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"] },
-                    { "baseModelId": "gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"] }
+                    { "baseModelId": "gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"] }
                   ]
                 }
                 """));

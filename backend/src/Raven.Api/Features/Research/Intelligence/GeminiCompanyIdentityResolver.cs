@@ -12,7 +12,7 @@ namespace Raven.Api.Features.Research.Intelligence;
 /// </summary>
 public sealed class GeminiCompanyIdentityResolver : ICompanyIdentityResolver
 {
-    public const string DefaultModel = "gemini-3.5-flash-lite";
+    public const string DefaultModel = Raven.Api.Features.Ai.GeminiModels.FlashLite;
     public const string DefaultPromptTemplateVersion = "company-identity-grounding-v1";
 
     private const int MaxCandidates = 40;

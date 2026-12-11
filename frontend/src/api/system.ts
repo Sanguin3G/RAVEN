@@ -43,11 +43,6 @@ export interface ProviderHealthResponse {
   recentActivity: ProviderActivityItem[];
 }
 
-export interface RuntimeModelPreferences {
-  fastModel: string;
-  deepModel: string;
-}
-
 export interface RuntimeConfigResponse {
   googleMapsEmbedApiKey: string | null;
   demoMode: boolean;
@@ -75,12 +70,4 @@ export async function getApiHealth() {
   } catch {
     return { available: false };
   }
-}
-
-export function updateModelPreferences(preferences: RuntimeModelPreferences) {
-  return request<RuntimeModelPreferences>("/api/system/model-preferences", {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(preferences),
-  });
 }
