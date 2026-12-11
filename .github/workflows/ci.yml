@@ -17,7 +17,7 @@ jobs:
           dotnet-version: 10.0.x
       - run: dotnet restore backend/Raven.sln
       - run: dotnet build backend/Raven.sln -c Release --no-restore
-      - run: dotnet test backend/Raven.sln -c Release --no-build
+      - run: dotnet test --solution backend/Raven.sln -c Release --no-build
 
   frontend:
     runs-on: ubuntu-latest
