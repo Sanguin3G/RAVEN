@@ -224,6 +224,40 @@ it("shows ambiguous grounded targets and resumes targeted discovery after select
   expect(fetchMock).not.toHaveBeenCalledWith(expect.stringContaining("/identity/select"), expect.anything());
 });
 
+it("carries a registry candidate's tax code and legal name into the new company", async () => {
+  const user = userEvent.setup();
+  const registryIdentity = {
+    status: "Ambiguous", ambiguityType: "NameCollision", recommendedEntityId: null, requestedHints: [],
+    message: "Found 2 registered companies with this name. Choose the one to research.", resolutionMethod: "RegistrySearch",
+    entities: [
+      { temporaryId: "registry-0300588569", displayName: "CÔNG TY CỔ PHẦN SỮA VIỆT NAM", legalName: "CÔNG TY CỔ PHẦN SỮA VIỆT NAM", country: "Vietnam", entityType: "Company", relationshipToQuery: "Possible", confidence: "Medium", shortDescription: "Tax code 0300588569.", registrationNumber: "0300588569", sourceUrl: "https://masothue.com/0300588569-cong-ty-co-phan-sua-viet-nam" },
+      { temporaryId: "registry-3604003432", displayName: "CÔNG TY TNHH SỮA VINAMILK HN VIET NAM", legalName: "CÔNG TY TNHH SỮA VINAMILK HN VIET NAM", country: "Vietnam", entityType: "Company", relationshipToQuery: "Exact", confidence: "High", shortDescription: "Tax code 3604003432.", registrationNumber: "3604003432", sourceUrl: "https://masothue.com/3604003432" },
+    ],
+  };
+  let created: Record<string, unknown> | null = null;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
+    const url = String(input);
+    if (url.endsWith("/execution")) return jsonResponse(execution);
+    if (url.endsWith("/api/research/identity/resolve")) return jsonResponse(registryIdentity);
+    if (url.endsWith("/api/companies/matches")) return jsonResponse([]);
+    if (url.endsWith("/api/companies") && init?.method === "POST") { created = JSON.parse(String(init.body)); return jsonResponse(company, 201); }
+    if (url.endsWith("/research/start")) return jsonResponse(run);
+    if (url.endsWith("/candidates")) return jsonResponse([candidate]);
+    return jsonResponse([]);
+  });
+
+  renderWithRouter(<AddCompanyProfilePage />, "/companies/new");
+  await user.type(screen.getByLabelText(/Company name/), "Vinamilk");
+  await user.click(screen.getByRole("button", { name: "Research public sources" }));
+  await screen.findByRole("heading", { name: "Which organization do you mean?" });
+  expect(screen.getAllByRole("link", { name: "Registry entry" }).map((link) => link.getAttribute("href"))).toContain("https://masothue.com/0300588569-cong-ty-co-phan-sua-viet-nam");
+  await user.click(screen.getByRole("radio", { name: /CÔNG TY CỔ PHẦN SỮA VIỆT NAM/ }));
+  await user.click(screen.getByRole("button", { name: "Continue with selected organization" }));
+
+  await waitFor(() => expect(created).not.toBeNull());
+  expect(created).toMatchObject({ name: "CÔNG TY CỔ PHẦN SỮA VIỆT NAM", registrationNumber: "0300588569", legalName: "CÔNG TY CỔ PHẦN SỮA VIỆT NAM", country: "Vietnam" });
+});
+
 it("keeps an unresolved identity result compact instead of opening a second search form", async () => {
   const user = userEvent.setup();
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {

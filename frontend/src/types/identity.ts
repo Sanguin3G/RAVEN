@@ -25,7 +25,8 @@ export type IdentityResolutionMethod =
   | "ExplicitIdentifier"
   | "ModelKnowledge"
   | "UserConfirmedExactInput"
-  | "AcceptedExistingIdentity";
+  | "AcceptedExistingIdentity"
+  | "RegistrySearch";
 
 export type IdentityHintKind =
   | "Country"
@@ -80,6 +81,9 @@ export interface IdentityOption {
   relationshipToQuery: IdentityRelationshipToQuery;
   confidence: IdentityConfidence;
   shortDescription?: string | null;
+  /** Present when the candidate came from the business registry. */
+  registrationNumber?: string | null;
+  sourceUrl?: string | null;
 }
 
 export interface IdentityResolutionResponse {

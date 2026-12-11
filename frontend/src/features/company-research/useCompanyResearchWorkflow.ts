@@ -297,7 +297,14 @@ export function useCompanyResearchWorkflow(): CompanyResearchWorkflow {
   async function continueResolvedIdentity(response: IdentityResolutionResponse, entityId: string) {
     const entity = response.entities.find((item) => item.temporaryId === entityId);
     if (!entity) { setError("Choose the organization RAVEN should research."); setView("preflightIdentity"); setLoading(false); return; }
-    const resolvedForm = { ...form, name: entity.displayName, country: form.country || entity.country || "" };
+    // A registry candidate brings its tax code, which later lets RAVEN reject pages for namesakes.
+    const resolvedForm = {
+      ...form,
+      name: entity.displayName,
+      country: form.country || entity.country || "",
+      legalName: form.legalName || entity.legalName || "",
+      registrationNumber: form.registrationNumber || entity.registrationNumber || "",
+    };
     const snapshot: ResolvedIdentitySnapshot = { displayName: entity.displayName, country: entity.country ?? null, region: entity.region ?? null, legalNameHint: entity.legalName ?? null, officialDomainHint: entity.officialDomain ?? null, entityType: entity.entityType, parentName: null, resolutionMethod: response.resolutionMethod };
     setForm(resolvedForm); setPendingResolvedIdentity(snapshot); setView("matching");
     const foundMatches = await findCompanyMatches(companyRequest(resolvedForm));
@@ -323,7 +330,7 @@ export function useCompanyResearchWorkflow(): CompanyResearchWorkflow {
         entity.entityType,
         entity.relationshipToQuery,
         entity.shortDescription,
-      ].filter(Boolean).join(" Ã‚Â· ")).join(" | ");
+      ].filter(Boolean).join(" · ")).join(" | ");
       const guidanceContext = [
         `Current status: ${preflightResponse?.status ?? "unknown"}`,
         `Ambiguity: ${preflightResponse?.ambiguityType ?? "unknown"}`,

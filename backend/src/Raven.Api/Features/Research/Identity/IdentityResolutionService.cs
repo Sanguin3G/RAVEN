@@ -1,4 +1,6 @@
 using System.Collections.ObjectModel;
+using System.Text.Json;
+using Microsoft.Extensions.Caching.Memory;
 using Raven.Api.Features.Companies;
 
 namespace Raven.Api.Features.Research.Identity;
@@ -34,8 +36,11 @@ public sealed record IdentityResolutionServiceResult(
 
 public sealed class IdentityResolutionService(
     IIdentityKnowledgeResolver knowledgeResolver,
-    IdentityResolutionPolicy policy) : IIdentityResolutionService
+    IdentityResolutionPolicy policy,
+    IRegistryIdentitySearch? registrySearch = null,
+    IMemoryCache? cache = null) : IIdentityResolutionService
 {
+    private static readonly TimeSpan KnowledgeCacheLifetime = TimeSpan.FromHours(12);
     private const string ManualTemporaryId = "user-exact";
     private const int MaxNameLength = 240;
     private const int MaxOptionalHintLength = 240;
@@ -67,6 +72,17 @@ public sealed class IdentityResolutionService(
             return IdentityResolutionServiceResult.Valid(explicitResponse);
         }
 
+        // Registry first: candidates found there carry a tax code and a source page,
+        // and finding them costs one search instead of a model call.
+        if (!normalized.GuidedRefinement && registrySearch is not null && RegistryIdentitySearch.AppliesTo(normalized))
+        {
+            var registered = await registrySearch.FindAsync(normalized, cancellationToken);
+            if (registered.Count > 0)
+            {
+                return IdentityResolutionServiceResult.Valid(FromRegistry(normalized, registered));
+            }
+        }
+
         if (!normalized.AllowModelKnowledge)
         {
             return IdentityResolutionServiceResult.Valid(new IdentityResolutionResponse(
@@ -84,7 +100,18 @@ public sealed class IdentityResolutionService(
         {
             // One logical knowledge call per attempt. Search and crawl are not
             // dependencies of this service and therefore cannot run here.
-            topology = await knowledgeResolver.ResolveAsync(normalized, cancellationToken);
+            // Identical requests get the cached answer: retrying the same name
+            // should not pay for the same model call twice.
+            var key = $"identity-knowledge:{JsonSerializer.Serialize(normalized)}";
+            if (cache is null || !cache.TryGetValue(key, out IdentityTopologyResponse? cached) || cached is null)
+            {
+                topology = await knowledgeResolver.ResolveAsync(normalized, cancellationToken);
+                if (topology.Failure is null) cache?.Set(key, topology, KnowledgeCacheLifetime);
+            }
+            else
+            {
+                topology = cached;
+            }
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -120,6 +147,32 @@ public sealed class IdentityResolutionService(
             Entities = [],
             Message = derived.Message ?? "Add a detail that distinguishes the organization from the choices already shown."
         });
+    }
+
+    /// <summary>
+    /// One exact match for a multi-word name is taken as the company. Otherwise the user picks:
+    /// a one-word name such as "FPT" usually matches a whole group of companies.
+    /// </summary>
+    private static IdentityResolutionResponse FromRegistry(IdentityResolutionRequest request, IReadOnlyList<IdentityOption> registered)
+    {
+        var multiWord = request.Name!.Split(' ', StringSplitOptions.RemoveEmptyEntries).Length > 1;
+        return registered.Count == 1 && multiWord && registered[0].RelationshipToQuery == IdentityRelationshipToQuery.Exact
+            ? new IdentityResolutionResponse(
+                IdentityResolutionStatus.Resolved,
+                IdentityAmbiguityType.None,
+                registered[0].TemporaryId,
+                registered, [],
+                "Found in the business registry.",
+                IdentityResolutionMethod.RegistrySearch)
+            : new IdentityResolutionResponse(
+                IdentityResolutionStatus.Ambiguous,
+                IdentityAmbiguityType.NameCollision,
+                null,
+                registered, [],
+                registered.Count == 1
+                    ? "Found one registered company with this name. Confirm it is the one to research."
+                    : $"Found {registered.Count} registered companies with this name. Choose the one to research.",
+                IdentityResolutionMethod.RegistrySearch);
     }
 
     private static IdentityResolutionResponse CreateExactNameResponse(

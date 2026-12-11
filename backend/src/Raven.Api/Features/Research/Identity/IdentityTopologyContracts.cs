@@ -15,7 +15,7 @@ public enum IdentityQueryInterpretation
 
 public enum IdentityResolutionStatus { Resolved, Ambiguous, NeedsMoreInfo, Unknown }
 public enum IdentityAmbiguityType { None, CorporateFamily, NameCollision, Unclear }
-public enum IdentityResolutionMethod { ExplicitIdentifier, ModelKnowledge, UserConfirmedExactInput, AcceptedExistingIdentity }
+public enum IdentityResolutionMethod { ExplicitIdentifier, ModelKnowledge, UserConfirmedExactInput, AcceptedExistingIdentity, RegistrySearch }
 
 public enum IdentityHintKind
 {
@@ -83,7 +83,9 @@ public sealed record IdentityOption(
     string? ParentTemporaryId,
     IdentityRelationshipToQuery RelationshipToQuery,
     IdentityConfidence Confidence,
-    string? ShortDescription);
+    string? ShortDescription,
+    string? RegistrationNumber = null,
+    string? SourceUrl = null);
 
 public sealed record IdentityTopologyResponse(
     IdentityQueryInterpretation Interpretation,
