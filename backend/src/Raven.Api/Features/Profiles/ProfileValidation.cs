@@ -32,6 +32,7 @@ public static partial class CompanyProfileValidator
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["displayName"] = "displayName",
+            ["legalStatus"] = "legalStatus",
             ["identity.displayName"] = "displayName",
             ["legalName"] = "legalName",
             ["identity.legalName"] = "legalName",
@@ -136,7 +137,8 @@ public static partial class CompanyProfileValidator
                 normalizedEvidence = new ProfileEvidence
                 {
                     CompanyProfileCandidateId = candidate.Id,
-                    FieldPath = fieldPath
+                    FieldPath = fieldPath,
+                    Quote = evidence.Quote
                 };
                 evidenceByFieldPath.Add(fieldPath, normalizedEvidence);
                 sanitized.Evidence.Add(normalizedEvidence);

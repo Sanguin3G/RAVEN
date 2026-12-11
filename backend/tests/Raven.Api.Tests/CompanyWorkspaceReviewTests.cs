@@ -54,6 +54,16 @@ public sealed class CompanyWorkspaceReviewTests
     }
 
     [Fact]
+    public void Health_evaluator_treats_unsourced_values_as_missing()
+    {
+        var unsourced = new CompanyHealthEvaluator().Evaluate(
+            ProfileSnapshot("Unsourced", PopulateAllTargets, cited: false), asOf: AsOf);
+
+        Assert.Equal(0, unsourced.CoveredTargetCount);
+        Assert.Contains(ResearchTarget.TaxRegistration, unsourced.MissingTargets);
+    }
+
+    [Fact]
     public void Health_evaluator_preserves_overlay_flags_and_uses_safe_precedence()
     {
         var snapshot = ProfileSnapshot("Archived duplicate", PopulateAllTargets) with
@@ -326,7 +336,8 @@ public sealed class CompanyWorkspaceReviewTests
     private static CompanyWorkspaceSnapshot ProfileSnapshot(
         string name,
         Action<CompanyProfileVersion> configure,
-        string? country = "Vietnam")
+        string? country = "Vietnam",
+        bool cited = true)
     {
         var company = new Company
         {
@@ -339,6 +350,17 @@ public sealed class CompanyWorkspaceReviewTests
             ResearchRunId = Guid.NewGuid()
         };
         configure(profile);
+        if (cited)
+        {
+            foreach (var field in new[] { "legalName", "registrationNumberOrTaxId", "foundedYear", "primaryIndustry", "companySize",
+                         "productsServices", "markets", "leadership", "locations" })
+            {
+                var evidence = new ProfileEvidence { FieldPath = field, Quote = "source text" };
+                evidence.SourceDocumentIds.Add(Guid.NewGuid());
+                profile.Evidence.Add(evidence);
+            }
+        }
+
         return new CompanyWorkspaceSnapshot(company, profile);
     }
 

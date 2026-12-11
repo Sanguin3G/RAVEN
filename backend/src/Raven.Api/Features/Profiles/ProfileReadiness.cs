@@ -1,4 +1,5 @@
 using Raven.Api.Features.Research.Coverage;
+using Raven.Api.Features.Profiles.Generation;
 
 namespace Raven.Api.Features.Profiles;
 
@@ -33,21 +34,28 @@ public static class CompanyProfileReadiness
         };
     }
 
+    /// <summary>
+    /// Counts research targets that have a value backed by source evidence. A value
+    /// without a supporting source is unverified and does not make a profile complete.
+    /// </summary>
     public static int CountCoveredTargets(CompanyProfileSnapshot profile)
     {
         ArgumentNullException.ThrowIfNull(profile);
+        bool Supported(params string[] roots) => roots.Any(root => EvidenceGrounding.IsSupported(profile, root));
+
         var count = 0;
-        if (!string.IsNullOrWhiteSpace(profile.LegalName)) count++;
-        if (!string.IsNullOrWhiteSpace(profile.RegistrationNumberOrTaxId)) count++;
-        if (profile.FoundedYear.HasValue) count++;
-        if (!string.IsNullOrWhiteSpace(profile.PrimaryIndustry) || profile.SecondaryIndustries.Count > 0) count++;
-        if (!string.IsNullOrWhiteSpace(profile.CompanySize)
-            || profile.EmployeeCount.HasValue
-            || !string.IsNullOrWhiteSpace(profile.EmployeeCountRange)) count++;
-        if (profile.ProductsServices.Count > 0) count++;
-        if (profile.Markets.Count > 0) count++;
-        if (profile.Leadership.Count > 0) count++;
-        if (profile.Locations.Count > 0) count++;
+        if (!string.IsNullOrWhiteSpace(profile.LegalName) && Supported("legalName")) count++;
+        if (!string.IsNullOrWhiteSpace(profile.RegistrationNumberOrTaxId) && Supported("registrationNumberOrTaxId")) count++;
+        if (profile.FoundedYear.HasValue && Supported("foundedYear")) count++;
+        if ((!string.IsNullOrWhiteSpace(profile.PrimaryIndustry) || profile.SecondaryIndustries.Count > 0)
+            && Supported("primaryIndustry", "secondaryIndustries")) count++;
+        if ((!string.IsNullOrWhiteSpace(profile.CompanySize) || profile.EmployeeCount.HasValue
+                || !string.IsNullOrWhiteSpace(profile.EmployeeCountRange))
+            && Supported("companySize", "employeeCount", "employeeCountRange")) count++;
+        if (profile.ProductsServices.Count > 0 && Supported("productsServices")) count++;
+        if (profile.Markets.Count > 0 && Supported("markets")) count++;
+        if (profile.Leadership.Count > 0 && Supported("leadership")) count++;
+        if (profile.Locations.Count > 0 && Supported("locations")) count++;
         return count;
     }
 

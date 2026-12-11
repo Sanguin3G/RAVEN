@@ -31,7 +31,8 @@ public sealed class ProfileDiffService : IProfileDiffService
         new("companySize", profile => profile.CompanySize),
         new("employeeCount", profile => profile.EmployeeCount),
         new("employeeCountRange", profile => profile.EmployeeCountRange),
-        new("summary", profile => profile.Summary)
+        new("summary", profile => profile.Summary),
+        new("legalStatus", profile => profile.LegalStatus?.ToString())
     ];
 
     private static readonly IReadOnlyList<CollectionField> CollectionFields =

@@ -1,3 +1,5 @@
+import { isSupported, type EvidenceRef } from "./profileVerification";
+
 export interface ProfileReadinessSource {
   aiProvider?: string | null;
   aiModel?: string | null;
@@ -14,6 +16,7 @@ export interface ProfileReadinessSource {
   markets?: unknown[] | null;
   leadership?: unknown[] | null;
   locations?: unknown[] | null;
+  evidence?: EvidenceRef[] | null;
 }
 
 export type DossierProfileReadiness = "missing" | "identity-only" | "sparse" | "partial" | "complete";
@@ -25,17 +28,20 @@ function hasModelCreationProvenance(profile: ProfileReadinessSource) {
   return Boolean(profile.aiProvider?.trim() && profile.aiModel?.trim() && profile.promptTemplateVersion?.trim());
 }
 
+/** Counts research targets whose value is backed by a cited source, matching the API's readiness rule. */
 export function countProfileCoveredTargets(profile: ProfileReadinessSource) {
+  const supported = (...roots: string[]) => isSupported(profile.evidence, ...roots);
   let covered = 0;
-  if (profile.legalName?.trim()) covered += 1;
-  if (profile.registrationNumberOrTaxId?.trim()) covered += 1;
-  if (profile.foundedYear !== null && profile.foundedYear !== undefined) covered += 1;
-  if (profile.primaryIndustry?.trim() || (profile.secondaryIndustries?.length ?? 0) > 0) covered += 1;
-  if (profile.companySize?.trim() || (profile.employeeCount !== null && profile.employeeCount !== undefined) || profile.employeeCountRange?.trim()) covered += 1;
-  if ((profile.productsServices?.length ?? 0) > 0) covered += 1;
-  if ((profile.markets?.length ?? 0) > 0) covered += 1;
-  if ((profile.leadership?.length ?? 0) > 0) covered += 1;
-  if ((profile.locations?.length ?? 0) > 0) covered += 1;
+  if (profile.legalName?.trim() && supported("legalName")) covered += 1;
+  if (profile.registrationNumberOrTaxId?.trim() && supported("registrationNumberOrTaxId")) covered += 1;
+  if (profile.foundedYear !== null && profile.foundedYear !== undefined && supported("foundedYear")) covered += 1;
+  if ((profile.primaryIndustry?.trim() || (profile.secondaryIndustries?.length ?? 0) > 0) && supported("primaryIndustry", "secondaryIndustries")) covered += 1;
+  if ((profile.companySize?.trim() || (profile.employeeCount !== null && profile.employeeCount !== undefined) || profile.employeeCountRange?.trim())
+    && supported("companySize", "employeeCount", "employeeCountRange")) covered += 1;
+  if ((profile.productsServices?.length ?? 0) > 0 && supported("productsServices")) covered += 1;
+  if ((profile.markets?.length ?? 0) > 0 && supported("markets")) covered += 1;
+  if ((profile.leadership?.length ?? 0) > 0 && supported("leadership")) covered += 1;
+  if ((profile.locations?.length ?? 0) > 0 && supported("locations")) covered += 1;
   return covered;
 }
 

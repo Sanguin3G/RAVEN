@@ -12,7 +12,8 @@ public sealed record MaSoThueParsedFacts(
     string? Representative,
     string? RegisteredAddress,
     string? Status,
-    IReadOnlyList<string> RegisteredBusinessActivities)
+    IReadOnlyList<string> RegisteredBusinessActivities,
+    string? ActivityStartDate = null)
 {
     public static MaSoThueParsedFacts Empty { get; } =
         new(null, null, null, null, null, null, Array.Empty<string>());

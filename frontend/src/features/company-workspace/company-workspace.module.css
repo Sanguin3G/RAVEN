@@ -1496,3 +1496,63 @@
   .externalAssistActions, .externalAssistActions .button { width: 100%; }
   .externalAssistActions .button { justify-content: center; }
 }
+
+/* Verification: unsourced values and registry standing */
+.unverifiedTag {
+  border: 1px solid color-mix(in srgb, var(--warning) 55%, transparent);
+  border-radius: 999px;
+  color: var(--warning);
+  display: inline-block;
+  font-size: 0.68rem;
+  font-style: normal;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.5;
+  padding: 0 0.45rem;
+  vertical-align: middle;
+}
+
+.quotedValue {
+  cursor: help;
+  text-decoration: underline dotted color-mix(in srgb, var(--success) 70%, transparent);
+  text-underline-offset: 0.2em;
+}
+
+.registryAlert {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface-raised));
+  border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent);
+  border-left-width: 5px;
+  border-radius: 10px;
+  padding: 0.9rem 1.1rem;
+}
+
+.registryAlert h2 {
+  color: var(--danger);
+  font-size: 1.02rem;
+  margin-bottom: 0.3rem;
+}
+
+.registryAlert p {
+  color: var(--text);
+  margin: 0;
+}
+
+.statusPill {
+  border-radius: 999px;
+  display: inline-block;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 0.05rem 0.55rem;
+  background: color-mix(in srgb, var(--text-muted) 15%, transparent);
+  color: var(--text);
+}
+
+.statusPill[data-status="Active"] { background: color-mix(in srgb, var(--success) 18%, transparent); color: var(--success); }
+.statusPill[data-status="Suspended"],
+.statusPill[data-status="NotAtRegisteredAddress"] { background: color-mix(in srgb, var(--warning) 18%, transparent); color: var(--warning); }
+.statusPill[data-status="Closed"] { background: color-mix(in srgb, var(--danger) 18%, transparent); color: var(--danger); }
+
+.statusAsOf {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}

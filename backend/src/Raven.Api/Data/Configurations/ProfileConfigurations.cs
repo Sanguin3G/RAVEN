@@ -68,6 +68,9 @@ public sealed class CompanyProfileVersionConfiguration : IEntityTypeConfiguratio
             entity.Ignore(profile => profile.Leadership);
             entity.Ignore(profile => profile.Locations);
             entity.Ignore(profile => profile.PublicLinks);
+            entity.Ignore(profile => profile.LegalStatus);
+            entity.Ignore(profile => profile.LegalStatusDetail);
+            entity.Ignore(profile => profile.LegalStatusAsOf);
             entity.Ignore(profile => profile.Evidence);
 
     }
@@ -103,6 +106,9 @@ public sealed class CompanyProfileCandidateConfiguration : IEntityTypeConfigurat
             entity.Ignore(profile => profile.Leadership);
             entity.Ignore(profile => profile.Locations);
             entity.Ignore(profile => profile.PublicLinks);
+            entity.Ignore(profile => profile.LegalStatus);
+            entity.Ignore(profile => profile.LegalStatusDetail);
+            entity.Ignore(profile => profile.LegalStatusAsOf);
             entity.Ignore(profile => profile.Evidence);
             entity.Ignore(profile => profile.ValidationWarnings);
 
@@ -116,6 +122,7 @@ public sealed class ProfileEvidenceConfiguration : IEntityTypeConfiguration<Prof
             entity.HasKey(evidence => evidence.Id);
             entity.Property(evidence => evidence.FieldPath).HasMaxLength(300).IsRequired();
             entity.Property(evidence => evidence.SourceDocumentIdsJson).HasMaxLength(8_000).IsRequired();
+            entity.Property(evidence => evidence.Quote).HasMaxLength(600);
             entity.HasIndex(evidence => new { evidence.CompanyProfileVersionId, evidence.FieldPath });
             entity.Ignore(evidence => evidence.SourceDocumentIds);
 

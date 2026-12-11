@@ -68,12 +68,13 @@ public sealed class ProfileGenerationServiceTests
               "leadership": [],
               "locations": [],
               "publicLinks": [],
-              "evidence": [{"fieldPath":"primaryIndustry","sourceDocumentIds":["{{SourceId:D}}"]}]
+              "evidence": [{"fieldPath":"primaryIndustry","sourceDocumentIds":["{{SourceId:D}}"],"quote":"a technology company"}]
             }
             """));
         var service = CreateService(provider);
 
-        var result = await service.GenerateAsync(Input(Document(SourceId, "https://example.com/about", SourceKind.OfficialWebsite, "About", new string('x', 100))));
+        var result = await service.GenerateAsync(Input(Document(SourceId, "https://example.com/about", SourceKind.OfficialWebsite, "About",
+            "Example Co is a **Technology** company. " + new string('x', 100))));
 
         Assert.True(result.Succeeded);
         Assert.NotNull(result.Candidate);
@@ -151,8 +152,8 @@ public sealed class ProfileGenerationServiceTests
               "displayName": "Example Co",
               "summary": "Supported",
               "evidence": [
-                {"fieldPath":"summary","sourceDocumentIds":["{{SourceId:D}}","{{SourceId:D}}","{{unknown:D}}"]},
-                {"fieldPath":"summary","sourceDocumentIds":["{{SecondSourceId:D}}"]}
+                {"fieldPath":"summary","sourceDocumentIds":["{{SourceId:D}}","{{SourceId:D}}","{{unknown:D}}"],"quote":"supported"},
+                {"fieldPath":"summary","sourceDocumentIds":["{{SecondSourceId:D}}"],"quote":"supported"}
               ]
             }
             """));

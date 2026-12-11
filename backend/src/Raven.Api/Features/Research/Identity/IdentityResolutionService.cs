@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using Raven.Api.Features.Companies;
 
 namespace Raven.Api.Features.Research.Identity;
 
@@ -225,6 +226,14 @@ public sealed class IdentityResolutionService(
         if (!string.IsNullOrWhiteSpace(request.Website) && NormalizeDomain(request.Website) is null)
         {
             errors[nameof(request.Website)] = ["Website must be a valid HTTP(S) URL or domain."];
+        }
+
+        if (!string.IsNullOrWhiteSpace(request.RegistrationNumber) &&
+            VietnamTaxCode.AppliesTo(request.Country) &&
+            !VietnamTaxCode.IsValid(request.RegistrationNumber))
+        {
+            errors[nameof(request.RegistrationNumber)] =
+                ["This is not a valid Vietnamese tax code (MST): expected 10 digits, or 13 for a branch, with a correct check digit."];
         }
 
         return errors;

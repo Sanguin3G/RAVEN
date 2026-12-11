@@ -23,6 +23,7 @@ using Raven.Api.Features.Research.Briefings;
 using Raven.Api.Features.Speech;
 using Raven.Api.Features.Auth;
 using Raven.Api.Features.ProviderCredentials;
+using Raven.Api.Features.Verification;
 using Microsoft.Extensions.Logging.EventLog;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -64,6 +65,7 @@ builder.Services.AddCors(options => options.AddPolicy("DevelopmentFrontend", pol
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
 }));
 builder.Services.AddCompanyFeatures();
+builder.Services.AddScoped<IRegistrySnapshotService, RegistrySnapshotService>();
 builder.Services.AddScoped<ITargetedProfileUpdateService, TargetedProfileUpdateService>();
 builder.Services.AddScoped<IResearchSettingsStore, EfResearchSettingsStore>();
 builder.Services.AddScoped<IResearchSettingsService, ResearchSettingsService>();
@@ -163,6 +165,7 @@ app.MapWorkspaceAccessEndpoints();
 app.MapCompanyEndpoints();
 app.MapCompanyLifecycleEndpoints();
 app.MapCompanyWorkspaceEndpoints();
+app.MapVerificationEndpoints();
 app.MapSystemEndpoints();
 app.MapProviderCredentialEndpoints();
 app.MapResearchSettingsEndpoints();

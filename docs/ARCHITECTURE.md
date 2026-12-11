@@ -80,6 +80,15 @@ Generated candidates are not accepted facts. A human confirmation creates an imm
 
 Profile creation is strictly confirmation-gated. `CompanyProfileWorkflowService` accepts confirmation only when the run is `Completed` and `AwaitingProfileConfirmation`; failed, cancelled, or still-in-progress runs cannot create a profile. The generated candidate must have model provenance, at least one supported research target, and source-backed evidence. `CompanyProfileReadiness` classifies identity-only, sparse, partial, and complete snapshots. A persisted name-only row from an interrupted workflow remains historical data but cannot unlock Deep review or targeted Profile Improvement.
 
+## Verification and trust
+
+Model output is checked by code before anyone reviews it, and registry facts bypass the model:
+
+- **Quote grounding** (`EvidenceGrounding`). Every evidence entry carries a short verbatim `Quote`. It is kept only if the quote occurs in a cited source (case, punctuation, markdown, Vietnamese diacritics and `…` joins are tolerated) and, for tax ID, founding year and employee count, contains the stated number. Legal name, tax ID, founding year and employee count are cleared when nothing supports them; other unsupported values stay but count as missing for readiness and health, and the UI tags them *Unverified*.
+- **Registry facts** (`RegistryFacts`). Legal name, tax ID, legal status and (if empty) registered address come from the parsed registry or business-directory page, replacing the model's values with a review warning on conflict. A page whose tax code differs from the one the user supplied is ignored.
+- **Legal status**. `CompanyLegalStatus` (Active, Suspended, NotAtRegisteredAddress, Closed) is stored on the profile and also read live by `GET /api/companies/{id}/verification` from the newest stored registry page, so profiles accepted earlier show current standing. Adverse states show a banner on the Overview.
+- **Tax-code checksum** (`VietnamTaxCode`). Malformed Vietnamese tax codes are rejected at identity preflight and stripped from generated profiles.
+
 ## Runtime model preferences
 
 Gemini configuration establishes startup defaults. Persistent research settings keep independent approved roles for identity grounding, profile generation, Ask RAVEN plus managed-research question rewriting, and native synthesis/Deep Research. The Settings page limits each role to RAVEN's compatibility-tested model catalog and reports project availability without exposing credentials. Managed Research through Exa Agent keeps its provider-owned model boundary.

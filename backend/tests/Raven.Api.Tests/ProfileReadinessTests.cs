@@ -31,6 +31,13 @@ public sealed class ProfileReadinessTests
             PromptTemplateVersion = "company-profile-v1"
         };
 
+        // An unsourced value is unverified and does not count toward readiness.
+        Assert.Equal(CompanyProfileReadinessState.IdentityOnly, CompanyProfileReadiness.GetState(profile));
+
+        var evidence = new ProfileEvidence { FieldPath = "primaryIndustry", Quote = "Technology" };
+        evidence.SourceDocumentIds.Add(Guid.NewGuid());
+        profile.Evidence.Add(evidence);
+
         Assert.Equal(CompanyProfileReadinessState.Sparse, CompanyProfileReadiness.GetState(profile));
         Assert.True(CompanyProfileReadiness.IsUsableAcceptedProfile(profile));
     }

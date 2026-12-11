@@ -1,9 +1,12 @@
 import type { SourceDocument } from "./research";
+import type { CompanyLegalStatus } from "../utils/profileVerification";
 
 export interface ProfileEvidence {
   id: string;
   fieldPath: string;
   sourceDocumentIds: string[];
+  /** Verbatim excerpt the server confirmed in the cited source; absent on older profiles. */
+  quote?: string | null;
 }
 
 export interface CompanyProfileCandidate {
@@ -31,6 +34,9 @@ export interface CompanyProfileCandidate {
   leadership: Array<{ name: string; title?: string | null }>;
   locations: Array<{ name?: string | null; address?: string | null; country?: string | null; type?: string | null }>;
   publicLinks: Array<{ url: string; kind?: string | null; label?: string | null }>;
+  legalStatus?: CompanyLegalStatus | null;
+  legalStatusDetail?: string | null;
+  legalStatusAsOf?: string | null;
   evidence: ProfileEvidence[];
   validationWarnings: string[];
 }
