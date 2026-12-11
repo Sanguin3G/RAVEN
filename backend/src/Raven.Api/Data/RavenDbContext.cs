@@ -36,6 +36,8 @@ public sealed class RavenDbContext(DbContextOptions<RavenDbContext> options) : I
     public DbSet<ProfileEvidence> ProfileEvidences => Set<ProfileEvidence>();
     public DbSet<ResearchSettingsEntity> ResearchSettings => Set<ResearchSettingsEntity>();
     public DbSet<ProviderCredentialEntity> ProviderCredentials => Set<ProviderCredentialEntity>();
+    public DbSet<Features.Ai.Spend.AiSpendMonth> AiSpendMonths => Set<Features.Ai.Spend.AiSpendMonth>();
+    public DbSet<Features.Ai.Spend.AiBudget> AiBudgets => Set<Features.Ai.Spend.AiBudget>();
     public DbSet<ProfileChange> ProfileChanges => Set<ProfileChange>();
     public DbSet<ResearchIdentityCandidate> ResearchIdentityCandidates => Set<ResearchIdentityCandidate>();
     public DbSet<CompanyMonitoringSetting> CompanyMonitoringSettings => Set<CompanyMonitoringSetting>();

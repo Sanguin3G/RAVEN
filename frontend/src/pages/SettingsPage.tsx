@@ -26,6 +26,7 @@ import { AccountSettings } from "../features/auth/AccountSettings";
 import { WorkspaceAccessSettings } from "../features/auth/WorkspaceAccessSettings";
 import { useAuth } from "../features/auth/AuthProvider";
 import { ProviderCredentialsSettings } from "./settings/ProviderCredentialsSettings";
+import { AiSpendSettings } from "./settings/AiSpendSettings";
 
 const fallbackSettings: ResearchSettings = {
   groundingMode: "Auto",
@@ -410,6 +411,7 @@ export function SettingsPage() {
 {activeSection === "Research behavior" ? <ResearchBehaviorSettings draft={draft} disabled={isLoading || isSaving || isResetting} updateDraft={updateDraft} /> : null}
 
 {activeSection === "AI & models" ? <ModelSettings draft={draft} disabled={isLoading || isSaving || isResetting} updateDraft={updateDraft} roleOptions={roleOptions} selectedModel={selectedModel} modelAvailabilityVerified={modelAvailabilityVerified} modelAvailabilityMessage={modelAvailabilityMessage} noCompatibleModelsAvailable={noCompatibleModelsAvailable} /> : null}
+{activeSection === "AI & models" ? <AiSpendSettings /> : null}
 
 {activeSection === "Research providers" ? <ResearchProviderSettings draft={draft} disabled={isLoading || isSaving || isResetting} providers={providers} selectPreset={selectPreset} customPriorityEditor={customPriorityEditor} /> : null}
 

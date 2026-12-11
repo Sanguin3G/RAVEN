@@ -88,6 +88,17 @@ Branch `refactor/review-pass`, not yet merged:
 - MaSoThue parsing was checked against the live FPT page on 11 Dec 2026.
 - Not validated: profile generation against live Gemini with the stricter quote requirement; a GitHub Actions run of this branch.
 
+## Registry-first identity and AI spend checkpoint — 11 Dec 2026
+
+Same branch, not yet merged:
+
+- Identity resolution searches MaSoThue before asking Gemini. The unused Gemini grounding resolver and its family/ambiguity helpers were deleted (about 1,700 lines).
+- Every structured Gemini call is recorded in a monthly spend ledger. A limit set in Settings refuses further calls once the estimate reaches it. Migration `AddAiSpend`.
+- Fixed a pre-existing 500 on `GET /api/research-runs/{id}/execution`: SQLite cannot sort `DateTimeOffset`.
+- Backend Release build: no warnings. 389/389 tests passed. Frontend: 118/118 tests across 23 files.
+- Local run with live Brave: "Vinamilk" returned CÔNG TY CỔ PHẦN SỮA VIỆT NAM (0300588569). "Công ty cổ phần FPT" listed 0101248141 first. Neither made a Gemini call. The ledger recorded the one fallback call made before the Brave fix (631 tokens, about $0.0004).
+- Not validated: spend estimates against a real Google invoice; the `gemini-3.5-flash` catalog entry, which no longer appears on Google's pricing page and is charged at the highest listed rate.
+
 ## Compatibility
 
 Historical migrations remain unchanged. Legacy persisted provider identifiers are normalized to supported provider priorities when settings are read. Historical research and profile records remain readable; explicit profile confirmation remains the accepted-profile mutation boundary.

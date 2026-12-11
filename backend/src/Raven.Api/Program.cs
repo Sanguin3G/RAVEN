@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Raven.Api.Data;
 using Raven.Api.Features.Ai;
+using Raven.Api.Features.Ai.Spend;
 using Raven.Api.Features.Companies;
 using Raven.Api.Features.Companies.Lifecycle;
 using Raven.Api.Features.Crawling;
@@ -166,6 +167,7 @@ app.MapCompanyEndpoints();
 app.MapCompanyLifecycleEndpoints();
 app.MapCompanyWorkspaceEndpoints();
 app.MapVerificationEndpoints();
+app.MapAiSpendEndpoints();
 app.MapSystemEndpoints();
 app.MapProviderCredentialEndpoints();
 app.MapResearchSettingsEndpoints();

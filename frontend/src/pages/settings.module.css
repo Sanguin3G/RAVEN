@@ -529,3 +529,10 @@
   }
 
 }
+
+.spendSummary { display: grid; gap: .35rem; margin-bottom: 1rem; }
+.spendSummary strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }
+.spendSummary span { color: var(--text-muted); font-size: .8rem; }
+.spendSummary meter { width: 100%; max-width: 24rem; height: .5rem; }
+.spendLimit { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.spendLimit input { width: 9rem; }
