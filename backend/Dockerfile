@@ -1,5 +1,6 @@
 FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
 WORKDIR /src
+COPY Directory.Build.props Directory.Packages.props ./
 COPY src/Raven.Api/Raven.Api.csproj src/Raven.Api/
 RUN dotnet restore src/Raven.Api/Raven.Api.csproj
 COPY src/Raven.Api/ src/Raven.Api/
