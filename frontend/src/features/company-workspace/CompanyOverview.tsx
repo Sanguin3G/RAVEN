@@ -11,6 +11,9 @@ import { getInvestigations, type Investigation } from "../../api/investigations"
 import { getBriefings, type BriefingListItem } from "../../api/briefings";
 import { getProfileReadiness, hasUsableAcceptedProfile } from "../../utils/profileReadiness";
 import { getRuntimeConfig } from "../../api/system";
+import { getCompanyVerification, type CompanyVerification } from "../../api/verification";
+import { VerificationPanel } from "./VerificationPanel";
+import { isAdverseStatus, isSupported, legalStatusLabels, quoteFor, type CompanyLegalStatus } from "../../utils/profileVerification";
 
 export interface CompanyOverviewProps {
   company: DossierCompany;
@@ -29,8 +32,47 @@ function UnknownValue() {
   return <span className={styles.unknown}>Not verified</span>;
 }
 
-function FieldValue({ value }: { value?: number | string | null }) {
-  return value === null || value === undefined || value === "" ? <UnknownValue /> : <>{value}</>;
+function UnverifiedTag() {
+  return <span className={styles.unverifiedTag} title="No cited source supports this value. Treat it as unconfirmed.">Unverified</span>;
+}
+
+/** Shows a value, its source quote on hover, or an "Unverified" tag when no source backs it. */
+function FieldValue({ value, verified = true, quote }: { value?: number | string | null; verified?: boolean; quote?: string }) {
+  if (value === null || value === undefined || value === "") return <UnknownValue />;
+  if (!verified) return <>{value} <UnverifiedTag /></>;
+  return quote ? <span className={styles.quotedValue} title={`Source: “${quote}”`}>{value}</span> : <>{value}</>;
+}
+
+/** Registry-reported standing. Adverse states are shown prominently because they change how every other fact should be read. */
+interface RegistryStanding {
+  status: CompanyLegalStatus;
+  detail?: string | null;
+  asOf?: string | null;
+}
+
+/**
+ * Prefers the live registry read, which also covers profiles accepted before status was
+ * recorded, and falls back to the status saved on the profile.
+ */
+function registryStanding(profile: DossierProfile, verification: CompanyVerification | null): RegistryStanding | null {
+  const registry = verification?.registry;
+  if (registry) return { status: registry.status, detail: registry.statusDetail, asOf: registry.retrievedAt };
+  return profile.legalStatus ? { status: profile.legalStatus, detail: profile.legalStatusDetail, asOf: profile.legalStatusAsOf } : null;
+}
+
+function RegistryStatusBanner({ standing }: { standing: RegistryStanding | null }) {
+  if (!standing || !isAdverseStatus(standing.status)) return null;
+  const label = legalStatusLabels[standing.status];
+  const asOf = standing.asOf ? new Date(standing.asOf).toLocaleDateString() : null;
+  return (
+    <section className={styles.registryAlert} role="alert" aria-labelledby="dossier-registry-alert-heading">
+      <h2 id="dossier-registry-alert-heading">Registry reports this company as {label.toLowerCase()}</h2>
+      <p>
+        {standing.detail ? <>&ldquo;{standing.detail}&rdquo;</> : null}
+        {asOf ? ` (checked ${asOf})` : null}. Confirm its standing before relying on this profile, and treat other facts as possibly out of date.
+      </p>
+    </section>
+  );
 }
 
 function CompanyMapEmbed({ address }: { address?: string | null }) {
@@ -97,6 +139,7 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
   const [pendingImprovements, setPendingImprovements] = useState<Investigation[]>([]);
   const [briefings, setBriefings] = useState<BriefingListItem[]>([]);
   const [enrichmentOpen, setEnrichmentOpen] = useState(false);
+  const [verification, setVerification] = useState<CompanyVerification | null>(null);
   const autoOpenRef = useRef(false);
   const current = displayProfile || {};
   const profileReadiness = getProfileReadiness(displayProfile);
@@ -115,6 +158,12 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
   }, [company.id, displayProfile]);
 
   useEffect(() => setDisplayProfile(profile), [profile]);
+
+  useEffect(() => {
+    let active = true;
+    void getCompanyVerification(company.id).then(result => { if (active) setVerification(result); }, () => undefined);
+    return () => { active = false; };
+  }, [company.id, displayProfile?.id]);
 
   useEffect(() => {
     if (!openEnrichment) {
@@ -161,23 +210,30 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
   const links = current.publicLinks ?? [];
   const website = safeExternalUrl(current.website || company.website);
   const headquarters = current.headquarters || company.headquarters;
+  const evidence = current.evidence;
+  const verified = (...roots: string[]) => isSupported(evidence, ...roots);
+  const standing = registryStanding(current, verification);
+  const registryAsOf = standing?.asOf ? new Date(standing.asOf).toLocaleDateString() : null;
 
   return (
     <div className={styles.contentGrid} data-testid="dossier-overview">
       <div className={styles.sectionStack}>
+        <RegistryStatusBanner standing={standing} />
         <section className={styles.section} aria-labelledby="dossier-about-heading">
           <div className={styles.sectionHeader}><h2 id="dossier-about-heading">About</h2><span>Accepted facts only</span></div>
-          {summary ? <p className={styles.summary}>{summary}</p> : <p className={styles.summary}><UnknownValue /> - generate a profile from acquired evidence to add a grounded description.</p>}
+          {summary ? <p className={styles.summary}>{summary}{!verified("summary") && <> <UnverifiedTag /></>}</p> : <p className={styles.summary}><UnknownValue /> - generate a profile from acquired evidence to add a grounded description.</p>}
         </section>
+
+        <VerificationPanel verification={verification} />
 
         <section className={styles.section} aria-labelledby="dossier-glance-heading">
           <div className={styles.sectionHeader}><h2 id="dossier-glance-heading">At a glance</h2></div>
           <dl className={styles.atAGlance}>
-            <div><dt>Founded</dt><dd><FieldValue value={current.foundedYear} /></dd></div>
-            <div><dt>Employees / scale</dt><dd><FieldValue value={current.employeeCountRange || current.companySize || current.employeeCount} /></dd></div>
-            <div><dt>Headquarters</dt><dd><FieldValue value={headquarters} /></dd></div>
-            <div><dt>Industry</dt><dd><FieldValue value={current.primaryIndustry || company.industry} /></dd></div>
-            <div><dt>Country</dt><dd><FieldValue value={current.country || company.country} /></dd></div>
+            <div><dt>Founded</dt><dd><FieldValue value={current.foundedYear} verified={verified("foundedYear")} quote={quoteFor(evidence, "foundedYear")} /></dd></div>
+            <div><dt>Employees / scale</dt><dd><FieldValue value={current.employeeCountRange || current.companySize || current.employeeCount} verified={verified("employeeCountRange", "companySize", "employeeCount")} /></dd></div>
+            <div><dt>Headquarters</dt><dd><FieldValue value={headquarters} verified={Boolean(current.headquarters) && verified("headquarters")} quote={quoteFor(evidence, "headquarters")} /></dd></div>
+            <div><dt>Industry</dt><dd><FieldValue value={current.primaryIndustry || company.industry} verified={Boolean(current.primaryIndustry) && verified("primaryIndustry")} /></dd></div>
+            <div><dt>Country</dt><dd><FieldValue value={current.country || company.country} verified={Boolean(current.country) && verified("country")} /></dd></div>
           </dl>
           <CompanyMapEmbed address={headquarters} />
           <div className={styles.coverageActions}>
@@ -188,7 +244,7 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
         </section>
 
         <section className={styles.section} aria-labelledby="dossier-products-heading">
-          <div className={styles.sectionHeader}><h2 id="dossier-products-heading">Products and services</h2><span>{products.length ? `${products.length} listed` : "No verified entries"}</span></div>
+          <div className={styles.sectionHeader}><h2 id="dossier-products-heading">Products and services</h2><span>{products.length ? `${products.length} listed` : "No verified entries"}{products.length > 0 && !verified("productsServices") && <> <UnverifiedTag /></>}</span></div>
           {products.length > 0 ? (
             <ul className={styles.plainList}>
               {products.map((product, index) => (
@@ -200,7 +256,7 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
         </section>
 
         <section className={styles.section} aria-labelledby="dossier-markets-heading">
-          <div className={styles.sectionHeader}><h2 id="dossier-markets-heading">Markets and customer segments</h2><span>{markets.length ? `${markets.length} listed` : "No verified entries"}</span></div>
+          <div className={styles.sectionHeader}><h2 id="dossier-markets-heading">Markets and customer segments</h2><span>{markets.length ? `${markets.length} listed` : "No verified entries"}{markets.length > 0 && !verified("markets") && <> <UnverifiedTag /></>}</span></div>
           {markets.length > 0 ? (
             <ul className={styles.plainList}>
               {markets.map((market, index) => <li key={`${market.name}-${index}`}><strong>{market.name}</strong>{market.type && <span>{market.type}</span>}</li>)}
@@ -239,21 +295,24 @@ export function CompanyOverview({ company, profile, coverage, onOpenBriefings, i
         <section className={styles.contextCard} aria-labelledby="dossier-identifiers-heading">
           <h2 id="dossier-identifiers-heading">Identifiers</h2>
           <dl className={styles.identifierList}>
-            <div><dt>Legal name</dt><dd><FieldValue value={current.legalName || company.legalName} /></dd></div>
-            <div><dt>Registration / tax ID</dt><dd><FieldValue value={current.registrationNumberOrTaxId || company.registrationNumber} /></dd></div>
+            <div><dt>Legal name</dt><dd><FieldValue value={current.legalName || company.legalName} verified={Boolean(current.legalName) && verified("legalName")} quote={quoteFor(evidence, "legalName")} /></dd></div>
+            <div><dt>Registration / tax ID</dt><dd><FieldValue value={current.registrationNumberOrTaxId || company.registrationNumber} verified={Boolean(current.registrationNumberOrTaxId) && verified("registrationNumberOrTaxId")} quote={quoteFor(evidence, "registrationNumberOrTaxId")} /></dd></div>
+            <div><dt>Registry status</dt><dd>{standing
+              ? <><span className={styles.statusPill} data-status={standing.status}>{legalStatusLabels[standing.status]}</span>{registryAsOf && <span className={styles.statusAsOf}> as of {registryAsOf}</span>}</>
+              : <span className={styles.unknown}>Not checked: no registry source yet</span>}</dd></div>
             <div><dt>Official website</dt><dd>{website ? <a href={website} rel="noreferrer noopener" target="_blank">{website}</a> : <UnknownValue />}</dd></div>
           </dl>
           <div className={styles.coverageActions}><ResearchAction target="LegalIdentity" level={coverageLevel(coverage?.response, "LegalIdentity")} onClick={() => beginEnrichment(["LegalIdentity"])} /><ResearchAction target="TaxRegistration" level={coverageLevel(coverage?.response, "TaxRegistration")} onClick={() => beginEnrichment(["TaxRegistration"])} /></div>
         </section>
 
         <section className={styles.contextCard} aria-labelledby="dossier-leadership-heading">
-          <h2 id="dossier-leadership-heading">Leadership</h2>
+          <h2 id="dossier-leadership-heading">Leadership{leadership.length > 0 && !verified("leadership") && <> <UnverifiedTag /></>}</h2>
           {leadership.length > 0 ? <ul className={styles.plainList}>{leadership.map((leader, index) => <li key={`${leader.name}-${index}`}><strong>{leader.name}</strong>{leader.title && <span>{leader.title}</span>}</li>)}</ul> : <p className={styles.contextNote}>No explicitly associated leaders were verified.</p>}
           {leadership.length === 0 && <div className={styles.coverageActions}><ResearchAction target="Leadership" level={coverageLevel(coverage?.response, "Leadership")} onClick={() => beginEnrichment(["Leadership"])} /></div>}
         </section>
 
         <section className={styles.contextCard} aria-labelledby="dossier-locations-heading">
-          <h2 id="dossier-locations-heading">Locations</h2>
+          <h2 id="dossier-locations-heading">Locations{locations.length > 0 && !verified("locations") && <> <UnverifiedTag /></>}</h2>
           {locations.length > 0 ? <ul className={styles.plainList}>{locations.map((location, index) => <li key={`${locationLabel(location)}-${index}`}><strong>{locationLabel(location)}</strong>{location.type && <span>{location.type}</span>}</li>)}</ul> : <p className={styles.contextNote}>No operating locations were verified.</p>}
           {locations.length === 0 && <div className={styles.coverageActions}><ResearchAction target="Locations" level={coverageLevel(coverage?.response, "Locations")} onClick={() => beginEnrichment(["Locations"])} /></div>}
         </section>

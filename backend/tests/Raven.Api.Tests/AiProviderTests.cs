@@ -11,7 +11,7 @@ public sealed class AiProviderTests
     [Fact]
     public async Task Gemini_sends_structured_request_and_maps_json_response()
     {
-        using var client = new HttpClient(new StubHandler(async request =>
+        using var client = new HttpClient(StubHandler.Async(async request =>
         {
             Assert.Equal(HttpMethod.Post, request.Method);
             Assert.Equal("/v1beta/models/gemini-test:generateContent", request.RequestUri!.AbsolutePath);
@@ -70,7 +70,7 @@ public sealed class AiProviderTests
     public async Task Gemini_bounds_serialized_evidence_before_sending()
     {
         string? sentBody = null;
-        using var client = new HttpClient(new StubHandler(async request =>
+        using var client = new HttpClient(StubHandler.Async(async request =>
         {
             sentBody = await request.Content!.ReadAsStringAsync();
             return Json("""{"candidates":[{"content":{"parts":[{"text":"{}"}]}}]}""");
@@ -99,7 +99,7 @@ public sealed class AiProviderTests
     public async Task Gemini_missing_key_returns_configuration_failure_without_http_call()
     {
         var called = false;
-        using var client = new HttpClient(new StubHandler(_ =>
+        using var client = new HttpClient(StubHandler.Async(_ =>
         {
             called = true;
             return Task.FromResult(Json("{}"));
@@ -119,7 +119,7 @@ public sealed class AiProviderTests
     [Fact]
     public async Task Gemini_authentication_failure_is_sanitized()
     {
-        using var client = new HttpClient(new StubHandler(_ =>
+        using var client = new HttpClient(StubHandler.Async(_ =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.Unauthorized)
             {
                 Content = new StringContent("api key gemini-secret was rejected", Encoding.UTF8, "text/plain")
@@ -140,7 +140,7 @@ public sealed class AiProviderTests
     [Fact]
     public async Task Gemini_preserves_a_bounded_provider_validation_message()
     {
-        using var client = new HttpClient(new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
+        using var client = new HttpClient(StubHandler.Async(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.BadRequest)
         {
             Content = new StringContent("""{"error":{"message":"Unknown name 'additionalProperties' at 'generationConfig.responseSchema'"}}""", Encoding.UTF8, "application/json")
         }))) { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
@@ -156,7 +156,7 @@ public sealed class AiProviderTests
     [Fact]
     public async Task Gemini_preserves_bounded_retryable_unavailability_detail()
     {
-        using var client = new HttpClient(new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        using var client = new HttpClient(StubHandler.Async(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
         {
             Content = new StringContent("""{"error":{"message":"The service is temporarily running out of capacity."}}""", Encoding.UTF8, "application/json")
         }))) { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
@@ -173,7 +173,7 @@ public sealed class AiProviderTests
     [Fact]
     public async Task Gemini_maps_rate_limit_and_malformed_response_failures()
     {
-        using var rateClient = new HttpClient(new StubHandler(_ =>
+        using var rateClient = new HttpClient(StubHandler.Async(_ =>
             Task.FromResult(new HttpResponseMessage(HttpStatusCode.TooManyRequests))))
         { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
         var rateProvider = new GeminiProvider(
@@ -185,7 +185,7 @@ public sealed class AiProviderTests
         Assert.Equal("rate_limited", rateResult.Failure!.Code);
         Assert.True(rateResult.Failure.Retryable);
 
-        using var malformedClient = new HttpClient(new StubHandler(_ =>
+        using var malformedClient = new HttpClient(StubHandler.Async(_ =>
             Task.FromResult(Json("""{"candidates":[{"content":{"parts":[{"text":"not-json"}]}}]}"""))))
         { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
         var malformedProvider = new GeminiProvider(
@@ -201,7 +201,7 @@ public sealed class AiProviderTests
     [Fact]
     public async Task Gemini_maps_socket_and_io_failures_to_sanitized_unavailable_result()
     {
-        using var socketClient = new HttpClient(new StubHandler(_ =>
+        using var socketClient = new HttpClient(StubHandler.Async(_ =>
             throw new System.Net.Sockets.SocketException()))
         { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
         var socketProvider = new GeminiProvider(
@@ -214,7 +214,7 @@ public sealed class AiProviderTests
         Assert.Equal("unavailable", socketResult.Failure!.Code);
         Assert.True(socketResult.Failure.Retryable);
 
-        using var ioClient = new HttpClient(new StubHandler(_ =>
+        using var ioClient = new HttpClient(StubHandler.Async(_ =>
             throw new IOException("TLS stream closed unexpectedly")))
         { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
         var ioProvider = new GeminiProvider(
@@ -229,13 +229,13 @@ public sealed class AiProviderTests
     }
 
     [Fact]
-    public void Gemini_options_use_the_day_three_model_defaults()
+    public void Gemini_model_catalog_supports_hydrogen_and_upgrades_retired_flash()
     {
-        var options = new GeminiOptions();
-
-        Assert.Equal("gemini-3.5-flash-lite", options.FastModel);
-        Assert.Equal("gemini-3.8-flash", options.DeepModel);
-        Assert.Equal("v1beta", options.ApiVersion);
+        Assert.True(GeminiModels.IsSupported("gemini-4-hydrogen"));
+        Assert.False(GeminiModels.IsSupported("gemini-3.8-flash"));
+        Assert.Equal(GeminiModels.Hydrogen, GeminiModels.Normalize(" gemini-3.8-flash "));
+        Assert.Equal(GeminiModels.FlashLite, GeminiModels.Normalize("gemini-3.5-flash-lite"));
+        Assert.Equal("v1beta", new GeminiOptions().ApiVersion);
     }
 
     private static AiModelRequest CreateRequest() => new(
@@ -263,11 +263,4 @@ public sealed class AiProviderTests
     {
         Content = new StringContent(content, Encoding.UTF8, "application/json")
     };
-
-    private sealed class StubHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken) => respond(request);
-    }
 }

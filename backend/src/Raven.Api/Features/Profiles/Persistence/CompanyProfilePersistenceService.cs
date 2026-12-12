@@ -200,6 +200,7 @@ public sealed class CompanyProfilePersistenceService(
                     Id = evidence.Id,
                     CompanyProfileVersionId = accepted.Id,
                     FieldPath = evidence.FieldPath,
+                    Quote = evidence.Quote,
                     SourceDocumentIdsJson = SerializeSourceDocumentIds(evidence.SourceDocumentIds)
                 });
             }
@@ -477,6 +478,7 @@ public sealed class CompanyProfilePersistenceService(
             Id = persisted.Id,
             CompanyProfileVersionId = persisted.CompanyProfileVersionId,
             FieldPath = persisted.FieldPath,
+            Quote = persisted.Quote,
             SourceDocumentIdsJson = persisted.SourceDocumentIdsJson
         };
 

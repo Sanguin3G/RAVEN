@@ -10,7 +10,7 @@ public sealed class GeminiModelCatalogTests
     [Fact]
     public async Task GetAsync_matches_project_models_by_base_id_or_resource_name()
     {
-        using var client = new HttpClient(new StubHandler(async request =>
+        using var client = new HttpClient(StubHandler.Async(async request =>
         {
             Assert.Equal("/v1beta/models", request.RequestUri!.AbsolutePath);
             Assert.Equal("1000", request.RequestUri.Query.TrimStart('?').Split('=')[1]);
@@ -22,7 +22,7 @@ public sealed class GeminiModelCatalogTests
                   "models": [
                     { "baseModelId": "gemini-3.5-flash-lite", "supportedGenerationMethods": ["generateContent"] },
                     { "baseModelId": "gemini-3.5-flash-001", "name": "models/gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"] },
-                    { "baseModelId": "gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"] }
+                    { "baseModelId": "gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"] }
                   ]
                 }
                 """);
@@ -43,7 +43,7 @@ public sealed class GeminiModelCatalogTests
     public async Task GetAsync_follows_a_next_page_when_a_compatible_model_is_not_on_the_first_page()
     {
         var page = 0;
-        using var client = new HttpClient(new StubHandler(request =>
+        using var client = new HttpClient(StubHandler.Async(request =>
         {
             page++;
             if (page == 1)
@@ -59,7 +59,7 @@ public sealed class GeminiModelCatalogTests
                 {
                   "models": [
                     { "baseModelId": "gemini-3.5-flash", "supportedGenerationMethods": ["generateContent"] },
-                    { "baseModelId": "gemini-3.8-flash", "supportedGenerationMethods": ["generateContent"] }
+                    { "baseModelId": "gemini-4-hydrogen", "supportedGenerationMethods": ["generateContent"] }
                   ]
                 }
                 """));
@@ -79,7 +79,7 @@ public sealed class GeminiModelCatalogTests
     [Fact]
     public async Task GetAsync_marks_project_availability_unverified_when_catalog_request_fails()
     {
-        using var client = new HttpClient(new StubHandler(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden))))
+        using var client = new HttpClient(StubHandler.Async(_ => Task.FromResult(new HttpResponseMessage(HttpStatusCode.Forbidden))))
         { BaseAddress = new Uri("https://generativelanguage.googleapis.com") };
         var catalog = new GeminiModelCatalog(
             client,
@@ -95,11 +95,4 @@ public sealed class GeminiModelCatalogTests
     {
         Content = new StringContent(content, Encoding.UTF8, "application/json")
     };
-
-    private sealed class StubHandler(Func<HttpRequestMessage, Task<HttpResponseMessage>> respond) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(
-            HttpRequestMessage request,
-            CancellationToken cancellationToken) => respond(request);
-    }
 }

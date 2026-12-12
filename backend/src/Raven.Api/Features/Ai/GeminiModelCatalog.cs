@@ -25,13 +25,6 @@ public sealed class GeminiModelCatalog(
     IOptions<GeminiOptions> options,
     IProviderCredentialResolver? credentials = null) : IGeminiModelCatalog
 {
-    private static readonly GeminiModelOptionResponse[] CompatibilityCatalog =
-    [
-        new("gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite", "Fast · high-throughput · good for identity and interactive tasks", "Unverified"),
-        new("gemini-3.5-flash", "Gemini 3.5 Flash", "Balanced capability and throughput for structured tasks", "Unverified"),
-        new("gemini-3.8-flash", "Gemini 3.8 Flash", "Higher capability for synthesis and complex analysis", "Unverified")
-    ];
-
     public async Task<GeminiModelCatalogResponse> GetAsync(CancellationToken cancellationToken = default)
     {
         var configured = options.Value;
@@ -85,7 +78,7 @@ public sealed class GeminiModelCatalog(
                     }
                 }
 
-                if (CompatibilityCatalog.All(model => discoveredIds.Contains(model.Id)) ||
+                if (GeminiModels.Catalog.All(model => discoveredIds.Contains(model.Id)) ||
                     string.IsNullOrWhiteSpace(page?.NextPageToken))
                 {
                     listingComplete = true;
@@ -100,7 +93,7 @@ public sealed class GeminiModelCatalog(
                 return Unverified("Google's model list has more pages than RAVEN checked. Compatible model availability is unverified; try again later.");
             }
 
-            var discovered = CompatibilityCatalog.Select(model => model with
+            var discovered = GeminiModels.Catalog.Select(model => model with
             {
                 Availability = discoveredIds.Contains(model.Id) ? "Available" : "Unavailable"
             }).ToArray();
@@ -121,7 +114,7 @@ public sealed class GeminiModelCatalog(
     }
 
     private static GeminiModelCatalogResponse Unverified(string message) =>
-        new(false, message, CompatibilityCatalog);
+        new(false, message, GeminiModels.Catalog);
 
     private static string? NormalizeModelId(string? value)
     {

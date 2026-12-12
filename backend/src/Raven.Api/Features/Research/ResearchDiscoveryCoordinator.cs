@@ -7,6 +7,7 @@ using Raven.Api.Features.Research.Coverage;
 using Raven.Api.Features.Research.Events;
 using Raven.Api.Features.Research.Intelligence;
 using Raven.Api.Features.Research.Planning;
+using Raven.Api.Features.Research.Identity;
 using Raven.Api.Features.Research.Sources;
 using Raven.Api.Features.Search;
 
@@ -280,7 +281,7 @@ public sealed class ResearchDiscoveryCoordinator(
         return BuildInitialQueries(input);
     }
 
-    private static IReadOnlyList<string> BuildInitialQueries(ResearchIdentityInput input)
+    public static IReadOnlyList<string> BuildInitialQueries(ResearchIdentityInput input)
     {
         var name = Quote(input.Name);
         var country = string.IsNullOrWhiteSpace(input.Country) ? null : Quote(input.Country);
@@ -297,7 +298,13 @@ public sealed class ResearchDiscoveryCoordinator(
             $"{identityText} business registration registry"
         };
 
-        if (!string.IsNullOrWhiteSpace(input.RegistrationNumber))
+        if (VietnamTaxCode.Normalize(input.RegistrationNumber) is { } taxCode)
+        {
+            // The directory page URL carries the tax code, so this finds the company's own
+            // registry page (legal name, status, address) rather than a namesake's.
+            queries.Add($"site:{RegistryIdentitySearch.RegistryHost} {Quote(taxCode)}");
+        }
+        else if (!string.IsNullOrWhiteSpace(input.RegistrationNumber))
         {
             queries.Add($"{Quote(input.RegistrationNumber)} {name} business registration");
         }

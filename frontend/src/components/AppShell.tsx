@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
+import { Suspense, useEffect, useRef, useState, type MouseEvent, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useTheme } from "../app/theme";
 import { useAuth } from "../features/auth/AuthProvider";
@@ -165,7 +165,13 @@ export function AppShell({ children }: { children?: ReactNode }) {
 
         <ResearchActivityPanel activeResearch={activeResearch} currentResearchSession={currentResearchSession} sharedResearchActivities={sharedResearchActivities} togglePauseResearch={togglePauseResearch} cancelActiveResearch={cancelActiveResearch} />
 
-        <main className="page-content" id="main-content">{children ?? <Outlet />}</main>
+        <main className="page-content" id="main-content">
+          {children ?? (
+            <Suspense fallback={<p className="pageLoading" role="status">Loading…</p>}>
+              <Outlet />
+            </Suspense>
+          )}
+        </main>
         <footer className="site-footer">RAVEN is building a public-source company record.</footer>
       </div>
     </div>

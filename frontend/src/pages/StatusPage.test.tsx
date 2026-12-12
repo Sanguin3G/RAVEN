@@ -14,11 +14,11 @@ it("shows recent Gemini rate limiting separately from configured credentials", a
       crawl4Ai: { provider: "crawl4ai-local", configured: true, available: true },
       gemini: { provider: "gemini", configured: true, available: null },
       exa: { provider: "exa", configured: true, available: null },
-      deepResearchModel: "gemini-3.8-flash",
+      deepResearchModel: "gemini-4-hydrogen",
     });
     if (url.endsWith("/api/settings/research")) return jsonResponse({
       groundingMode: "Auto", profileModel: "gemini-3.5-flash-lite", groundingModel: "gemini-3.5-flash-lite",
-      chatModel: "gemini-3.5-flash-lite", deepResearchModel: "gemini-3.8-flash", aiSourceRerankingEnabled: true, providerPreset: "Resilient",
+      chatModel: "gemini-3.5-flash-lite", deepResearchModel: "gemini-4-hydrogen", aiSourceRerankingEnabled: true, providerPreset: "Resilient",
       searchProviderPriority: ["brave", "exa"], crawlerProviderPriority: ["crawl4ai-local", "exa"],
       managedResearchProvider: "exa-agent", managedResearchDepth: "Adaptive", updatedAt: failureAt,
     });

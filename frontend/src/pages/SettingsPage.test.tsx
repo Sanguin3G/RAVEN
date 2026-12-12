@@ -14,7 +14,7 @@ const settings = {
   profileModel: "gemini-3.5-flash-lite",
   chatModel: "gemini-3.5-flash-lite",
   groundingModel: "gemini-3.5-flash-lite",
-  deepResearchModel: "gemini-3.8-flash",
+  deepResearchModel: "gemini-4-hydrogen",
   aiSourceRerankingEnabled: true,
   providerPreset: "LocalFirst",
   searchProviderPriority: ["brave"],
@@ -44,7 +44,7 @@ it("loads persistent settings and saves the explicit model roles", async () => {
     if (url.endsWith("/api/system/provider-status")) return jsonResponse(providerStatus);
     if (url.endsWith("/api/settings/research") && init?.method === "PUT") {
       savedBody = JSON.parse(String(init.body));
-      return jsonResponse({ ...settings, groundingMode: "Always", groundingModel: "gemini-3.8-flash" });
+      return jsonResponse({ ...settings, groundingMode: "Always", groundingModel: "gemini-4-hydrogen" });
     }
     return jsonResponse({}, 404);
   });
@@ -56,8 +56,8 @@ it("loads persistent settings and saves the explicit model roles", async () => {
 
   await user.click(screen.getByRole("radio", { name: /^Always verify/ }));
   await user.click(screen.getByRole("button", { name: "AI & models" }));
-  expect(screen.getByLabelText("Briefings & RAVEN analysis")).toHaveValue("gemini-3.8-flash");
-  await user.selectOptions(screen.getByLabelText("Company matching"), "gemini-3.8-flash");
+  expect(screen.getByLabelText("Briefings & RAVEN analysis")).toHaveValue("gemini-4-hydrogen");
+  await user.selectOptions(screen.getByLabelText("Company matching"), "gemini-4-hydrogen");
   await user.selectOptions(screen.getByLabelText("Ask RAVEN & research question"), "gemini-3.5-flash");
   await user.selectOptions(screen.getByLabelText("Briefings & RAVEN analysis"), "gemini-3.5-flash");
   expect(screen.getByText("You have unsaved changes.")).toBeInTheDocument();
@@ -68,7 +68,7 @@ it("loads persistent settings and saves the explicit model roles", async () => {
     groundingMode: "Always",
     profileModel: settings.profileModel,
     chatModel: "gemini-3.5-flash",
-    groundingModel: "gemini-3.8-flash",
+    groundingModel: "gemini-4-hydrogen",
     deepResearchModel: "gemini-3.5-flash",
     aiSourceRerankingEnabled: settings.aiSourceRerankingEnabled,
     providerPreset: settings.providerPreset,
@@ -90,7 +90,7 @@ it("does not warn about a failed Gemini model that is no longer configured", asy
     if (url.endsWith("/api/system/provider-status")) return jsonResponse(providerStatus);
     if (url.endsWith("/api/system/provider-health")) return jsonResponse({
       generatedAt: new Date().toISOString(),
-      models: [{ provider: "gemini", model: "gemini-3.8-flash", state: "Degraded",
+      models: [{ provider: "gemini", model: "gemini-4-hydrogen", state: "Degraded",
         lastFailureAt: new Date().toISOString(), lastFailureHttpStatus: 503,
         lastFailureCode: "unavailable", lastFailureSummary: "The provider request failed.", requestsLastMinute: 1 }],
       recentActivity: [],
@@ -169,9 +169,9 @@ it("explains when the configured Gemini project exposes none of RAVEN's supporte
     if (url.endsWith("/api/settings/ai-models")) return jsonResponse({
       projectAvailabilityVerified: true,
       message: "Google returned no RAVEN-supported Gemini models for this API key/project.",
-      models: ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"].map(id => ({
+      models: ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-4-hydrogen"].map(id => ({
         id,
-        displayName: id === "gemini-3.8-flash" ? "Gemini 3.8 Flash" : id,
+        displayName: id === "gemini-4-hydrogen" ? "Gemini 4 Hydrogen" : id,
         description: "Compatible generation model",
         availability: "Unavailable",
       })),
@@ -185,7 +185,7 @@ it("explains when the configured Gemini project exposes none of RAVEN's supporte
 
   expect(screen.getByRole("alert")).toHaveTextContent("No RAVEN-supported Gemini models were listed");
   expect(screen.getByLabelText("Company matching")).toHaveValue("gemini-3.5-flash-lite");
-  expect(screen.getAllByRole("option", { name: /Gemini 3.8 Flash · unavailable to this project/ })[0]).toBeDisabled();
+  expect(screen.getAllByRole("option", { name: /Gemini 4 Hydrogen · unavailable to this project/ })[0]).toBeDisabled();
 });
 
 it("restores the saved custom route after named presets", async () => {
@@ -282,4 +282,18 @@ it("uses Resilient as the ordered fallback preset", async () => {
   expect(screen.getByRole("radio", { name: /Balanced & resilient/ })).toBeChecked();
   expect(screen.getByText("Brave Search → Exa Search & Contents")).toBeInTheDocument();
   expect(screen.getByText("Crawl4AI Local → Exa Search & Contents")).toBeInTheDocument();
+});
+
+it("does not wait for the provider status check before enabling the form", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (input) => {
+    const url = String(input);
+    if (url.endsWith("/api/settings/research")) return jsonResponse(settings);
+    if (url.endsWith("/api/system/provider-status")) return new Promise<Response>(() => undefined);
+    return jsonResponse({}, 404);
+  });
+
+  renderWithRouter(<SettingsPage />, "/settings");
+
+  await waitFor(() => expect(screen.queryByText("Loading saved settings…")).not.toBeInTheDocument());
+  expect(screen.getByRole("radio", { name: /^Deterministic only/ })).toBeEnabled();
 });

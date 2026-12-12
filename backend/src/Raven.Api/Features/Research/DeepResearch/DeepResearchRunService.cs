@@ -195,7 +195,7 @@ public sealed class DeepResearchRunService(
             model = (await settings.GetAsync(cancellationToken)).DeepResearchModel;
         }
 
-        model = string.IsNullOrWhiteSpace(model) ? "gemini-3.8-flash" : model;
+        model = string.IsNullOrWhiteSpace(model) ? Raven.Api.Features.Ai.GeminiModels.Hydrogen : model;
         if (model.Length > MaxModelLength)
         {
             throw new ArgumentException($"The model identifier cannot exceed {MaxModelLength} characters.", nameof(requestedModel));

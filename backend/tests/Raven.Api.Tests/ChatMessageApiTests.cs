@@ -256,7 +256,7 @@ public sealed partial class ChatApiTests
             defaults.GroundingMode, defaults.ProfileModel, defaults.GroundingModel,
             defaults.DeepResearchModel, defaults.AiSourceRerankingEnabled, defaults.ProviderPreset,
             defaults.SearchProviderPriority, defaults.CrawlerProviderPriority,
-            ChatModel: "gemini-3.8-flash"));
+            ChatModel: "gemini-4-hydrogen"));
         using var client = factory.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
         {
             services.RemoveAll<IAiModelProvider>();
@@ -273,7 +273,7 @@ public sealed partial class ChatApiTests
             new CreateChatMessageRequest("What achievements did the company have?"));
 
         Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
-        Assert.All(provider.Requests, request => Assert.Equal("gemini-3.8-flash", request.Model));
+        Assert.All(provider.Requests, request => Assert.Equal("gemini-4-hydrogen", request.Model));
     }
 
     [Fact]

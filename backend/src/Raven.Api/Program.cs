@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Raven.Api.Data;
 using Raven.Api.Features.Ai;
+using Raven.Api.Features.Ai.Spend;
 using Raven.Api.Features.Companies;
 using Raven.Api.Features.Companies.Lifecycle;
 using Raven.Api.Features.Crawling;
@@ -23,6 +24,7 @@ using Raven.Api.Features.Research.Briefings;
 using Raven.Api.Features.Speech;
 using Raven.Api.Features.Auth;
 using Raven.Api.Features.ProviderCredentials;
+using Raven.Api.Features.Verification;
 using Microsoft.Extensions.Logging.EventLog;
 using Microsoft.AspNetCore.DataProtection;
 
@@ -64,6 +66,7 @@ builder.Services.AddCors(options => options.AddPolicy("DevelopmentFrontend", pol
     policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod();
 }));
 builder.Services.AddCompanyFeatures();
+builder.Services.AddVerificationFeatures();
 builder.Services.AddScoped<ITargetedProfileUpdateService, TargetedProfileUpdateService>();
 builder.Services.AddScoped<IResearchSettingsStore, EfResearchSettingsStore>();
 builder.Services.AddScoped<IResearchSettingsService, ResearchSettingsService>();
@@ -140,7 +143,11 @@ builder.Services.AddHttpClient<ICrawlerStatusProbe, Crawl4AiLocalStatusProbe>((s
     var options = services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Crawl4AiLocalOptions>>().Value;
     client.BaseAddress = new Uri(options.BaseUrl, UriKind.Absolute);
     client.Timeout = TimeSpan.FromSeconds(string.IsNullOrWhiteSpace(options.CloudRunAudience) ? 3 : 45);
-}).AddHttpMessageHandler<CloudRunCrawlerIdentityHandler>();
+})
+    // Windows retries a refused connection for about two seconds per address, so a stopped
+    // local crawler kept every status check "Checking" for six seconds.
+    .ConfigurePrimaryHttpMessageHandler(() => new SocketsHttpHandler { ConnectTimeout = TimeSpan.FromSeconds(2) })
+    .AddHttpMessageHandler<CloudRunCrawlerIdentityHandler>();
 builder.Services.AddResearchDiscovery(builder.Configuration);
 builder.Services.AddGeminiAi(builder.Configuration);
 builder.Services.AddCompanyProfiles(builder.Configuration);
@@ -163,6 +170,8 @@ app.MapWorkspaceAccessEndpoints();
 app.MapCompanyEndpoints();
 app.MapCompanyLifecycleEndpoints();
 app.MapCompanyWorkspaceEndpoints();
+app.MapVerificationEndpoints();
+app.MapAiSpendEndpoints();
 app.MapSystemEndpoints();
 app.MapProviderCredentialEndpoints();
 app.MapResearchSettingsEndpoints();
@@ -196,6 +205,9 @@ await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<RavenDbContext>();
     await db.Database.MigrateAsync();
+    // Research runs write in the background while requests read. In WAL mode readers and the
+    // single writer no longer block each other ("database is locked"). The mode is stored in the file.
+    await db.Database.ExecuteSqlRawAsync("PRAGMA journal_mode=WAL;");
     await scope.ServiceProvider.GetRequiredService<IdentityBootstrapper>().InitializeAsync();
 }
 

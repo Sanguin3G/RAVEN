@@ -134,6 +134,7 @@ export function IdentityChoiceList({
                   <span className={styles.choiceDetails}>
                     {[entity.legalName, entity.country, entity.region, entity.officialDomain].filter(Boolean).join(" · ") || "Identity details are limited; public research will verify the target."}
                   </span>
+                  {entity.sourceUrl ? <a className={styles.choiceDetails} href={entity.sourceUrl} target="_blank" rel="noreferrer">Registry entry</a> : null}
                 </span>
               </label>
             </li>

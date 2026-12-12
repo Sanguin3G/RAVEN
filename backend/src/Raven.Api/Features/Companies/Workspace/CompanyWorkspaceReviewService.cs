@@ -9,16 +9,13 @@ public sealed class CompanyWorkspaceReviewService : ICompanyWorkspaceReviewServi
 {
     private readonly ICompanyHealthEvaluator healthEvaluator;
     private readonly ICompanyDuplicateGroupingService duplicateGroupingService;
-    private readonly IWorkspaceReviewAiProvider? aiProvider;
 
     public CompanyWorkspaceReviewService(
         ICompanyHealthEvaluator? healthEvaluator = null,
-        ICompanyDuplicateGroupingService? duplicateGroupingService = null,
-        IWorkspaceReviewAiProvider? aiProvider = null)
+        ICompanyDuplicateGroupingService? duplicateGroupingService = null)
     {
         this.healthEvaluator = healthEvaluator ?? new CompanyHealthEvaluator();
         this.duplicateGroupingService = duplicateGroupingService ?? new CompanyDuplicateGroupingService();
-        this.aiProvider = aiProvider;
     }
 
     public WorkspaceReviewResponse Review(WorkspaceReviewRequest request)
@@ -42,85 +39,6 @@ public sealed class CompanyWorkspaceReviewService : ICompanyWorkspaceReviewServi
 
         var recommendations = BuildRecommendations(companies, duplicateGroups);
         return new WorkspaceReviewResponse(companies, duplicateGroups, recommendations);
-    }
-
-    public async Task<WorkspaceReviewResponse> ReviewAsync(
-        WorkspaceReviewRequest request,
-        CancellationToken cancellationToken = default)
-    {
-        var deterministic = Review(request);
-        if (!request.IncludeAiSuggestions || aiProvider is null)
-        {
-            return deterministic;
-        }
-
-        WorkspaceReviewAiResult? aiResult;
-        try
-        {
-            aiResult = await aiProvider.ReviewAsync(
-                new WorkspaceReviewAiRequest(
-                    deterministic.Companies,
-                    deterministic.DuplicateGroups,
-                    deterministic.Recommendations),
-                cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch
-        {
-            return deterministic with
-            {
-                AiWarning = "AI workspace review was unavailable; deterministic findings are still available."
-            };
-        }
-
-        if (aiResult is null)
-        {
-            return deterministic with
-            {
-                AiWarning = "AI workspace review returned no result; deterministic findings are still available."
-            };
-        }
-
-        var validCompanyIds = deterministic.Companies
-            .Select(company => company.CompanyId)
-            .ToHashSet();
-        var aiRecommendations = aiResult.Suggestions
-            .Where(suggestion => validCompanyIds.Contains(suggestion.CompanyId))
-            .Select(suggestion => new WorkspaceReviewRecommendation(
-                suggestion.Kind,
-                suggestion.CompanyId,
-                Bound(suggestion.Title, 200, "RAVEN review suggestion"),
-                Bound(suggestion.Summary, 1_000, "Review the suggested workspace relationship."),
-                (suggestion.RelatedCompanyIds ?? [])
-                    .Where(validCompanyIds.Contains)
-                    .Distinct()
-                    .OrderBy(id => id)
-                    .ToArray(),
-                (suggestion.Reasons ?? [])
-                    .Where(reason => !string.IsNullOrWhiteSpace(reason))
-                    .Select(reason => reason.Trim())
-                    .Take(8)
-                    .ToArray(),
-                null,
-                true))
-            .ToArray();
-
-        var recommendations = deterministic.Recommendations
-            .Concat(aiRecommendations)
-            .OrderBy(recommendation => recommendation.Kind)
-            .ThenBy(recommendation => recommendation.Title, StringComparer.OrdinalIgnoreCase)
-            .ThenBy(recommendation => recommendation.CompanyId)
-            .ToArray();
-
-        return deterministic with
-        {
-            Recommendations = recommendations,
-            AiUsed = aiRecommendations.Length > 0,
-            AiWarning = aiResult.Warning
-        };
     }
 
     private static IReadOnlyList<CompanyWorkspaceSnapshot> NormalizeRecords(WorkspaceReviewRequest request)

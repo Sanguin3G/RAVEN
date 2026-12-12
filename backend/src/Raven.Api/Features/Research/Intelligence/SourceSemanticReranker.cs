@@ -14,7 +14,7 @@ namespace Raven.Api.Features.Research.Intelligence;
 public sealed class GeminiSourceSemanticReranker : ISourceSemanticReranker
 {
     public const string SourceSemanticPromptTemplateVersion = "source-semantic-rerank-v1";
-    public const string DefaultModel = "gemini-3.5-flash-lite";
+    public const string DefaultModel = Raven.Api.Features.Ai.GeminiModels.FlashLite;
 
     private const int MaxCandidates = 100;
     private const int MaxTextCharacters = 600;

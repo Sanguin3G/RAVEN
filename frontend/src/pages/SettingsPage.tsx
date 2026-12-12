@@ -26,13 +26,14 @@ import { AccountSettings } from "../features/auth/AccountSettings";
 import { WorkspaceAccessSettings } from "../features/auth/WorkspaceAccessSettings";
 import { useAuth } from "../features/auth/AuthProvider";
 import { ProviderCredentialsSettings } from "./settings/ProviderCredentialsSettings";
+import { AiSpendSettings } from "./settings/AiSpendSettings";
 
 const fallbackSettings: ResearchSettings = {
   groundingMode: "Auto",
   profileModel: "gemini-3.5-flash-lite",
   chatModel: "gemini-3.5-flash-lite",
   groundingModel: "gemini-3.5-flash-lite",
-  deepResearchModel: "gemini-3.8-flash",
+  deepResearchModel: "gemini-4-hydrogen",
   aiSourceRerankingEnabled: true,
   providerPreset: "LocalFirst",
   searchProviderPriority: ["brave"],
@@ -48,7 +49,7 @@ const fallbackSettings: ResearchSettings = {
 const fallbackModels: Array<{ value: string; label: string; description: string; availability: GeminiModelOption["availability"] }> = [
   { value: "gemini-3.5-flash-lite", label: "Gemini 3.5 Flash-Lite", description: "Fast · high-throughput · good for identity and interactive tasks", availability: "Unverified" },
   { value: "gemini-3.5-flash", label: "Gemini 3.5 Flash", description: "Balanced capability and throughput for structured tasks", availability: "Unverified" },
-  { value: "gemini-3.8-flash", label: "Gemini 3.8 Flash", description: "Higher capability for synthesis and complex analysis", availability: "Unverified" },
+  { value: "gemini-4-hydrogen", label: "Gemini 4 Hydrogen", description: "Highest capability for synthesis and complex analysis", availability: "Unverified" },
 ];
 
 
@@ -161,27 +162,22 @@ export function SettingsPage() {
       setModelAvailabilityMessage(catalog.message);
       setModelOptions(catalog.models.map(model => ({ value: model.id, label: model.displayName, description: model.description, availability: model.availability })));
     }).catch(() => undefined);
-    Promise.allSettled([getResearchSettings(), getProviderStatus(), getProviderHealth()]).then(([settingsResult, providerResult, healthResult]) => {
+    // Provider status probes the crawler, which can take seconds when it is down, so it fills
+    // in on its own instead of keeping the whole form disabled.
+    void getProviderStatus().then(status => { if (active) setProviders(status); }).catch(() => undefined);
+    void getProviderHealth().then(health => { if (active) setProviderHealth(health); }).catch(() => undefined);
+    getResearchSettings().then(value => {
       if (!active) return;
-
-      if (settingsResult.status === "fulfilled") {
-        const loadedSettings = parseResearchSettings(settingsResult.value);
-        if (loadedSettings) {
-          setSavedSettings(loadedSettings);
-          setDraft(loadedSettings);
-        } else {
-          setError("RAVEN returned an invalid research settings response. Defaults are shown until the API is updated.");
-        }
+      const loadedSettings = parseResearchSettings(value);
+      if (loadedSettings) {
+        setSavedSettings(loadedSettings);
+        setDraft(loadedSettings);
       } else {
-        setError("RAVEN could not load persistent research settings. Defaults are shown until the API is available.");
+        setError("RAVEN returned an invalid research settings response. Defaults are shown until the API is updated.");
       }
-
-      if (providerResult.status === "fulfilled") {
-        setProviders(providerResult.value);
-      }
-      if (healthResult.status === "fulfilled") setProviderHealth(healthResult.value);
-      setLoading(false);
-    });
+    }, () => {
+      if (active) setError("RAVEN could not load persistent research settings. Defaults are shown until the API is available.");
+    }).finally(() => { if (active) setLoading(false); });
 
     return () => { active = false; };
   }, []);
@@ -410,6 +406,7 @@ export function SettingsPage() {
 {activeSection === "Research behavior" ? <ResearchBehaviorSettings draft={draft} disabled={isLoading || isSaving || isResetting} updateDraft={updateDraft} /> : null}
 
 {activeSection === "AI & models" ? <ModelSettings draft={draft} disabled={isLoading || isSaving || isResetting} updateDraft={updateDraft} roleOptions={roleOptions} selectedModel={selectedModel} modelAvailabilityVerified={modelAvailabilityVerified} modelAvailabilityMessage={modelAvailabilityMessage} noCompatibleModelsAvailable={noCompatibleModelsAvailable} /> : null}
+{activeSection === "AI & models" ? <AiSpendSettings /> : null}
 
 {activeSection === "Research providers" ? <ResearchProviderSettings draft={draft} disabled={isLoading || isSaving || isResetting} providers={providers} selectPreset={selectPreset} customPriorityEditor={customPriorityEditor} /> : null}
 

@@ -31,9 +31,7 @@ const review = {
     { companyId: firstId, name: "FPT Software", website: "https://fptsoftware.com", country: "Vietnam" },
     { companyId: duplicateId, name: "FPT Software", website: "https://fptsoftware.com", country: "Vietnam" },
   ] }],
-  recommendations: [{ kind: "SparseProfile", companyId: sparseId, title: "Company has not been researched", summary: "No accepted profile or research evidence is recorded.", relatedCompanyIds: [], reasons: ["No accepted profile"], healthStatus: "Unresearched", isAiGenerated: false }],
-  aiUsed: false,
-  aiWarning: null,
+  recommendations: [{ kind: "SparseProfile", companyId: sparseId, title: "Company has not been researched", summary: "No accepted profile or research evidence is recorded.", relatedCompanyIds: [], reasons: ["No accepted profile"], healthStatus: "Unresearched" }],
 };
 
 const mergePreview = {
@@ -99,8 +97,6 @@ it("shows profile health and filters records by health", async () => {
   renderWithRouter(<CompanyListPage />, "/companies");
 
   expect((await screen.findAllByText("Complete")).length).toBeGreaterThan(0);
-  expect(screen.getByRole("columnheader", { name: "Monitoring" })).toBeInTheDocument();
-  expect(screen.getAllByText("Not configured").length).toBeGreaterThan(0);
   expect(screen.getAllByText("Unresearched").length).toBeGreaterThan(0);
   await user.selectOptions(screen.getByLabelText("Profile health"), "Unresearched");
   expect(screen.getByRole("link", { name: "Disposable Test Company" })).toBeInTheDocument();

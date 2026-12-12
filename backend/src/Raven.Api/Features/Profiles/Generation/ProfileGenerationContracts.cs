@@ -31,7 +31,8 @@ public sealed class ProfileGenerationOptions
 {
     public const string SectionName = "Research:ProfileGeneration";
 
-    public string Model { get; set; } = "gemini-3.5-flash-lite";
+    /// <summary>Optional fixed model. When unset, the workspace Profile model from Settings is used.</summary>
+    public string? Model { get; set; }
     public string PromptTemplateVersion { get; set; } = "company-profile-v1";
 }
 

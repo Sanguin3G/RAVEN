@@ -50,9 +50,11 @@ Provider routing uses persisted priorities and falls back only after retryable r
 
 ## Identity preflight and tracking
 
-External identity resolution, internal duplicate matching, and source relevance are distinct concerns. `POST /api/research/identity/resolve` receives identity hints only; it creates no Company, `ResearchRun`, evidence, Search, or Crawl work. Strong explicit domains and appropriately scoped registration identifiers resolve deterministically without AI. Otherwise `IIdentityKnowledgeResolver` makes one bounded Gemini topology call. Gemini may describe `SpecificEntity`, `CorporateFamilyShorthand`, `NameCollision`, or `Unknown`, but deterministic RAVEN policy derives the workflow state. In particular, corporate-family shorthand is always ambiguous; the model cannot auto-select the parent as the user's intent.
+External identity resolution, internal duplicate matching, and source relevance are distinct concerns. `POST /api/research/identity/resolve` receives identity hints only; it creates no Company, `ResearchRun`, evidence, Search, or Crawl work. Strong explicit domains and appropriately scoped registration identifiers resolve deterministically without AI. For a Vietnamese or unspecified country, `RegistryIdentitySearch` then runs one search restricted to masothue.com and reads each company page's URL and title into a candidate with a checksum-valid tax code and a link to its registry entry; branch pages, "(NTNN)" foreign-contractor registrations and other tax-only entries are dropped or listed last. A match is exact when the legal name equals the query once legal forms are removed (`CompanyNames`). One exact match for a multi-word name resolves; anything else is offered as a choice, because a short name such as "FPT" names a whole group. When the registry has no exact match, `IIdentityKnowledgeResolver` makes one bounded Gemini topology call, and the registry confirms each suggestion: a suggested legal name of two or more words that matches exactly one registry entry gains its tax code. Entries with a tax code are listed first, and the user chooses unless the model's pick was confirmed. Registry results and successful model answers are cached in memory for 12 hours. When no tax code is known, a registry page whose names share no distinctive word with the company is treated as a namesake by both profile generation and the verification panel. Gemini may describe `SpecificEntity`, `CorporateFamilyShorthand`, `NameCollision`, or `Unknown`, but deterministic RAVEN policy derives the workflow state. In particular, corporate-family shorthand is always ambiguous; the model cannot auto-select the parent as the user's intent.
 
-The resolved target is carried into discovery as a bounded `ResolvedIdentitySnapshot` persisted with the `ResearchRun`. Its legal-name, domain, parent, and entity-type fields remain identity/search hints, never accepted profile facts. The normal initial workflow resolves first, then performs duplicate matching, creates or reuses a Company, and begins discovery. Accepted identity is trusted for targeted enrichment. Legacy candidate-driven grounding remains only for compatibility with existing stored runs and is intentionally isolated from the current initial workflow.
+`guidedRefinement=true` asks for advice only and never returns a selectable target; `confirmExactName=true` is the deliberate manual override for an obscure or unresolved name.
+
+The resolved target is carried into discovery as a bounded `ResolvedIdentitySnapshot` persisted with the `ResearchRun`. Its legal-name, domain, parent, and entity-type fields remain identity/search hints, never accepted profile facts. The normal initial workflow resolves first, then performs duplicate matching, creates or reuses a Company, and begins discovery. Accepted identity is trusted for targeted enrichment.
 
 `ISourceSemanticReranker` provides bounded, user-facing same-entity/related/different-entity relevance reasons. It can alter default source selection but never removes human review or replaces deterministic source classification.
 
@@ -64,7 +66,7 @@ The persisted `ChatModel` role controls both Ask RAVEN answers and the Gemini re
 
 ## Research and sources
 
-`ResearchRun` owns the staged lifecycle and truthful counters. `ResearchCandidate` preserves discovery, classification, recommendation, selection, and acquisition state. The server accepts persisted candidate IDs for acquisition rather than arbitrary client URLs.
+`ResearchRun` owns the staged lifecycle and truthful counters. Initial discovery sends at most five queries; when the identity carries a valid Vietnamese tax code, one of them is `site:masothue.com "<code>"`, which finds the company's own directory page rather than a namesake's. `ResearchCandidate` preserves discovery, classification, recommendation, selection, and acquisition state. The server accepts persisted candidate IDs for acquisition rather than arbitrary client URLs.
 
 Supported source kinds include OfficialWebsite, OfficialDocument, BusinessRegistry, TopCv, LinkedIn, News, ExternalWebsite, and SearchResult. Source classification, URL normalization, deduplication, recommendation reasons, field-aware authority policy, and bounded same-domain official-site planning are application concerns. TopCV parsing supplements rather than replaces the original `SourceDocument`.
 
@@ -80,9 +82,31 @@ Generated candidates are not accepted facts. A human confirmation creates an imm
 
 Profile creation is strictly confirmation-gated. `CompanyProfileWorkflowService` accepts confirmation only when the run is `Completed` and `AwaitingProfileConfirmation`; failed, cancelled, or still-in-progress runs cannot create a profile. The generated candidate must have model provenance, at least one supported research target, and source-backed evidence. `CompanyProfileReadiness` classifies identity-only, sparse, partial, and complete snapshots. A persisted name-only row from an interrupted workflow remains historical data but cannot unlock Deep review or targeted Profile Improvement.
 
+## Verification and trust
+
+Model output is checked by code before anyone reviews it, and registry facts bypass the model:
+
+- **Quote grounding** (`EvidenceGrounding`). Every evidence entry carries a short verbatim `Quote`. It is kept only if the quote occurs in a cited source (case, punctuation, markdown, Vietnamese diacritics and `…` joins are tolerated) and, for tax ID, founding year and employee count, contains the stated number. Legal name, tax ID, founding year and employee count are cleared when nothing supports them; other unsupported values stay but count as missing for readiness and health, and the UI tags them *Unverified*.
+- **Registry facts** (`RegistryFacts`). Legal name, tax ID, legal status and (if empty) registered address come from the parsed registry or business-directory page, replacing the model's values with a review warning on conflict. A page whose tax code differs from the one the user supplied is ignored.
+- **Legal status**. `CompanyLegalStatus` (Active, Suspended, NotAtRegisteredAddress, Closed) is stored on the profile and also read live by `GET /api/companies/{id}/verification` from the newest stored registry page, so profiles accepted earlier show current standing. Adverse states show a banner on the Overview.
+- **Tax-code checksum** (`VietnamTaxCode`). Malformed Vietnamese tax codes are rejected at identity preflight and stripped from generated profiles.
+- **Namesake guard**. A registry page whose tax code differs from the supplied code, or from a well-formed code that other sources state, is reported and its facts are not used.
+- **Verification checks** (`CompanyVerificationService`, `GET /api/companies/{id}/verification`). Rule-based checks, recomputed on request with no model involved:
+  - registry status;
+  - tax-code checksum;
+  - match between the company record and the registry;
+  - operating history from the registry start date;
+  - website domain age;
+  - whether the company's own site shows its tax code;
+  - how many independent sites (news, job boards, LinkedIn, third parties) mention it.
+
+  Each check returns Pass, Warn, Fail or Unknown, and a missing input gives Unknown rather than a guess. Domain age uses RDAP through IANA's bootstrap file, so each domain is queried only at its own registry, with results cached for a day. The `.vn` registry publishes no RDAP, so `.vn` domains report Unknown. Sanctions screening and LEI lookups are not included.
+
 ## Runtime model preferences
 
 Gemini configuration establishes startup defaults. Persistent research settings keep independent approved roles for identity grounding, profile generation, Ask RAVEN plus managed-research question rewriting, and native synthesis/Deep Research. The Settings page limits each role to RAVEN's compatibility-tested model catalog and reports project availability without exposing credentials. Managed Research through Exa Agent keeps its provider-owned model boundary.
+
+Every structured Gemini call passes `BudgetedAiModelProvider`, which records its tokens and estimated cost in the monthly `AiSpendMonths` ledger (one atomic upsert per call, priced by `AiPricing` from the paid-tier list prices) and refuses new calls with `ai_spending_limit_reached` once the month's estimate reaches the limit set in Settings (`GET /api/ai/spend`, `PUT /api/ai/spend/limit`). Calls already in flight still finish. Speech, grounding searches, and Exa Agent are not counted. When profile generation fails because the model was busy (a retryable failure) or the limit was reached, the run returns to `EvidenceReady` with the error, so the user can generate again without repeating search and crawl.
 
 ## Workspace composition
 
@@ -115,6 +139,8 @@ The frontend Nginx container proxies `/api` to the API origin supplied at deploy
 ## Investigations, Briefings, and Chat
 
 Ask RAVEN stores conversations, messages, citations, Web snapshots, tool records, and attached Research Context in SQLite. `GET /api/companies/{companyId}/chat/conversations` returns 20 lightweight recent summaries; the conversation GET hydrates full history; scoped DELETE removes one conversation and its dependent Chat rows without deleting its Investigation or Briefing material. Conversations pin their accepted Profile version when created. The browser stores only an active conversation ID per Company and an optional unsent draft. Restoration tries an explicit URL ID, the browser pointer, then recent server conversations. Conversations are created only when an action requires one. A newer accepted Profile prompts a new conversation instead of changing historical grounding. Completed saved or managed Investigations and immutable Briefing versions can be attached as bounded context; both remain unaccepted research material.
+
+The browser keeps only `raven:active-chat-by-company`, which picks the persisted conversation to reopen, and `raven:chat-draft:<companyId>:<conversationId-or-new>` for unsent text.
 
 Speech is optional and remains an explicit user action. Browser speech recognition inserts an editable transcript and never sends automatically; it uses the browser's default microphone. Gemini Transcribe Live captures the selected device and connects directly to the Live API with a one-use, short-lived, model/config-restricted token provisioned by the server. The permanent Gemini key never reaches the browser. Browser `speechSynthesis` and bounded Gemini TTS are available only through explicit Read aloud/Preview actions; generated audio is memory-only. Recognition/output choices, language, voice, microphone preference, and Read aloud visibility remain in `raven:speech-preferences`. Raw audio and transcripts are not execution telemetry.
 

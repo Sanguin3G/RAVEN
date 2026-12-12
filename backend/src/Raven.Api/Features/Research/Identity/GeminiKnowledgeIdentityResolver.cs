@@ -6,7 +6,7 @@ namespace Raven.Api.Features.Research.Identity;
 /// <summary>One bounded, evidence-free call that describes topology only.</summary>
 public sealed class GeminiKnowledgeIdentityResolver(IAiModelProvider aiProvider) : IIdentityKnowledgeResolver
 {
-    private const string Model = "gemini-3.5-flash-lite";
+    private const string Model = Raven.Api.Features.Ai.GeminiModels.FlashLite;
     private const string Template = "identity-topology-v2";
 
     public async Task<IdentityTopologyResponse> ResolveAsync(IdentityResolutionRequest request, CancellationToken cancellationToken = default)

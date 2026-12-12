@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Http.HttpResults;
 using Raven.Api.Features.Ai;
 using Raven.Api.Features.ProviderCredentials;
 using Raven.Api.Features.Research.Events;
+using Raven.Api.Features.Settings;
 
 namespace Raven.Api.Features.Crawling;
 
@@ -27,11 +28,6 @@ public static class SystemEndpoints
             .WithDescription("Reads bounded persisted execution telemetry and does not make provider calls.")
             .Produces<ProviderHealthResponse>(StatusCodes.Status200OK);
 
-        app.MapPut("/api/system/model-preferences", UpdateModelPreferences)
-            .WithTags("System")
-            .WithSummary("Set the approved runtime Gemini model preferences for this local workspace")
-            .Produces<RuntimeModelPreferenceResponse>(StatusCodes.Status200OK)
-            .Produces(StatusCodes.Status400BadRequest);
 
         return app;
     }
@@ -48,27 +44,20 @@ public static class SystemEndpoints
 
     private static async Task<Ok<ProviderStatusResponse>> GetProviderStatusAsync(
         IProviderCredentialResolver credentials,
-        IRuntimeModelPreferences modelPreferences,
+        IResearchSettingsService settings,
         ICrawlerStatusProbe crawlerStatusProbe,
         CancellationToken cancellationToken)
     {
         var credentialStatuses = (await credentials.GetStatusesAsync(cancellationToken))
             .ToDictionary(status => status.Provider, status => status.Configured, StringComparer.OrdinalIgnoreCase);
         var crawler = await crawlerStatusProbe.CheckAsync(cancellationToken);
+        var models = await settings.GetAsync(cancellationToken);
         return TypedResults.Ok(new ProviderStatusResponse(
             new ProviderConfigurationStatus("brave", credentialStatuses[ProviderCredentialDefinitions.Brave], null, null),
             new ProviderConfigurationStatus("crawl4ai-local", credentialStatuses[ProviderCredentialDefinitions.Crawl4Ai], crawler.Available, null),
-            new ProviderConfigurationStatus("gemini", credentialStatuses[ProviderCredentialDefinitions.Gemini], null, modelPreferences.Current.FastModel),
+            new ProviderConfigurationStatus("gemini", credentialStatuses[ProviderCredentialDefinitions.Gemini], null, models.ProfileModel),
             new ProviderConfigurationStatus("exa", credentialStatuses[ProviderCredentialDefinitions.Exa], null, null),
-            modelPreferences.Current.DeepModel));
+            models.DeepResearchModel));
     }
 
-    private static IResult UpdateModelPreferences(
-        UpdateRuntimeModelPreferencesRequest request,
-        IRuntimeModelPreferences modelPreferences)
-    {
-        return modelPreferences.TryUpdate(request, out var preferences)
-            ? Results.Ok(preferences)
-            : Results.BadRequest(new { message = "Only the approved Gemini Flash models can be selected." });
-    }
 }

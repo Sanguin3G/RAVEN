@@ -1,5 +1,6 @@
 using Raven.Api.Features.Research.Coverage;
 using Raven.Api.Features.Profiles;
+using Raven.Api.Features.Profiles.Generation;
 
 namespace Raven.Api.Features.Companies.Workspace;
 
@@ -178,21 +179,26 @@ public sealed class CompanyHealthEvaluator : ICompanyHealthEvaluator
     private static IEnumerable<KeyValuePair<ResearchTarget, bool>> ProfilePopulation(
         CompanyProfileVersion profile)
     {
-        yield return new(ResearchTarget.LegalIdentity, !string.IsNullOrWhiteSpace(profile.LegalName));
-        yield return new(ResearchTarget.TaxRegistration, !string.IsNullOrWhiteSpace(profile.RegistrationNumberOrTaxId));
-        yield return new(ResearchTarget.FoundedHistory, profile.FoundedYear.HasValue);
+        // A target is covered only when its value is backed by source evidence.
+        bool Supported(params string[] roots) => roots.Any(root => EvidenceGrounding.IsSupported(profile, root));
+        yield return new(ResearchTarget.LegalIdentity, !string.IsNullOrWhiteSpace(profile.LegalName) && Supported("legalName"));
+        yield return new(ResearchTarget.TaxRegistration,
+            !string.IsNullOrWhiteSpace(profile.RegistrationNumberOrTaxId) && Supported("registrationNumberOrTaxId"));
+        yield return new(ResearchTarget.FoundedHistory, profile.FoundedYear.HasValue && Supported("foundedYear"));
         yield return new(
             ResearchTarget.Industry,
-            !string.IsNullOrWhiteSpace(profile.PrimaryIndustry) || profile.SecondaryIndustries.Count > 0);
+            (!string.IsNullOrWhiteSpace(profile.PrimaryIndustry) || profile.SecondaryIndustries.Count > 0)
+            && Supported("primaryIndustry", "secondaryIndustries"));
         yield return new(
             ResearchTarget.EmployeeScale,
-            !string.IsNullOrWhiteSpace(profile.CompanySize)
-            || profile.EmployeeCount.HasValue
-            || !string.IsNullOrWhiteSpace(profile.EmployeeCountRange));
-        yield return new(ResearchTarget.ProductsServices, profile.ProductsServices.Count > 0);
-        yield return new(ResearchTarget.Markets, profile.Markets.Count > 0);
-        yield return new(ResearchTarget.Leadership, profile.Leadership.Count > 0);
-        yield return new(ResearchTarget.Locations, profile.Locations.Count > 0);
+            (!string.IsNullOrWhiteSpace(profile.CompanySize)
+             || profile.EmployeeCount.HasValue
+             || !string.IsNullOrWhiteSpace(profile.EmployeeCountRange))
+            && Supported("companySize", "employeeCount", "employeeCountRange"));
+        yield return new(ResearchTarget.ProductsServices, profile.ProductsServices.Count > 0 && Supported("productsServices"));
+        yield return new(ResearchTarget.Markets, profile.Markets.Count > 0 && Supported("markets"));
+        yield return new(ResearchTarget.Leadership, profile.Leadership.Count > 0 && Supported("leadership"));
+        yield return new(ResearchTarget.Locations, profile.Locations.Count > 0 && Supported("locations"));
     }
 
     private static CoverageLevel Max(CoverageLevel left, CoverageLevel right) =>

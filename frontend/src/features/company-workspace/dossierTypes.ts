@@ -1,3 +1,4 @@
+import type { CompanyLegalStatus, EvidenceRef } from "../../utils/profileVerification";
 import type { SourceKind } from "../../components/sources/sourceUtils";
 import type { CompanyProfileVersion } from "../../types/profile";
 import type { ProfileChange } from "../../api/profileTracking";
@@ -74,6 +75,10 @@ export interface DossierProfile {
   researchRunId?: string | null;
   version?: number | null;
   evidenceCount?: number | null;
+  evidence?: EvidenceRef[] | null;
+  legalStatus?: CompanyLegalStatus | null;
+  legalStatusDetail?: string | null;
+  legalStatusAsOf?: string | null;
 }
 
 export type DossierSourceStatus = "acquired" | "failed" | "duplicate";

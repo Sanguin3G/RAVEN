@@ -61,10 +61,4 @@ public sealed class CloudRunDeploymentTests
     {
         public HttpClient CreateClient(string name) => new(handler, disposeHandler: false);
     }
-
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(respond(request));
-    }
 }

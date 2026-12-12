@@ -67,7 +67,6 @@ export interface WorkspaceReviewRecommendation {
   relatedCompanyIds: string[];
   reasons: string[];
   healthStatus?: CompanyHealthStatus | null;
-  isAiGenerated: boolean;
 }
 
 export interface WorkspaceResearchReviewItem {
@@ -100,8 +99,6 @@ export interface WorkspaceReviewResponse {
   companies: WorkspaceReviewCompany[];
   duplicateGroups: CompanyDuplicateGroup[];
   recommendations: WorkspaceReviewRecommendation[];
-  aiUsed: boolean;
-  aiWarning?: string | null;
   researchReady?: WorkspaceResearchReviewItem[];
   researchIssues?: WorkspaceResearchReviewItem[];
   researchCleanupCandidates?: WorkspaceResearchCleanupCandidate[];
@@ -145,7 +142,7 @@ export function getWorkspaceReview(includeArchived = false) {
   return request<WorkspaceReviewResponse>("/api/companies/workspace-review", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ includeArchived, includeAiSuggestions: true }),
+    body: JSON.stringify({ includeArchived }),
   });
 }
 

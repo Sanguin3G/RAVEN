@@ -115,7 +115,7 @@ export function DashboardPage() {
 
     <div className="dashboard-columns dashboard-columns--priority">
       <Panel title="Companies needing attention" eyebrow="REVIEW QUEUE" className="dashboard-attention-panel">
-        {attention.length === 0 && !loading ? <div className="empty-state"><strong>No recommendation queue.</strong><p>Open Company List to run a fresh workspace review.</p></div> : null}
+        {attention.length === 0 && !loading ? <div className="empty-state"><strong>No recommendation queue.</strong><p>Open Companies to run a fresh workspace review.</p></div> : null}
         {loading ? <div className="empty-state"><strong>Loading workspace review…</strong><p>Checking health, duplicates, and recency.</p></div> : null}
         {attention.length > 0 ? <div className="dashboard-attention-list">{attention.map((item) => <Link className="dashboard-attention" key={`${item.kind}-${item.companyId}`} to={item.kind === "SparseProfile" || item.kind === "Stale" ? `/companies/new?refreshCompanyId=${encodeURIComponent(item.companyId)}` : `/companies/${encodeURIComponent(item.companyId)}?review=true`}><span className="dashboard-attention__icon"><WarningCircle size={18} weight="fill" aria-hidden="true" /></span><span><strong>{companies.find((company) => company.id === item.companyId)?.name ?? "Company record"}</strong><small>{item.title}</small><em>{item.summary}</em></span><ArrowRight size={16} weight="bold" aria-hidden="true" /></Link>)}</div> : null}
         <Link className="text-link" to="/companies">Open full review queue <ArrowRight size={15} weight="bold" aria-hidden="true" /></Link>

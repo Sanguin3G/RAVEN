@@ -10,7 +10,7 @@ using Raven.Api.Features.Research.ExternalImport;
 
 namespace Raven.Api.Features.Companies.Workspace;
 
-public sealed record WorkspaceReviewApiRequest(bool IncludeArchived = false, bool IncludeAiSuggestions = true);
+public sealed record WorkspaceReviewApiRequest(bool IncludeArchived = false);
 
 public static class CompanyWorkspaceEndpoints
 {
@@ -44,10 +44,7 @@ public static class CompanyWorkspaceEndpoints
     {
         request ??= new WorkspaceReviewApiRequest();
         var loaded = await LoadQueueAsync(request.IncludeArchived, dbContext, profiles, coverage, cancellationToken);
-        var review = await workspace.ReviewAsync(new WorkspaceReviewRequest(
-            loaded.Snapshots,
-            request.IncludeArchived,
-            IncludeAiSuggestions: request.IncludeAiSuggestions), cancellationToken);
+        var review = workspace.Review(new WorkspaceReviewRequest(loaded.Snapshots, request.IncludeArchived));
 
         return TypedResults.Ok(review with
         {

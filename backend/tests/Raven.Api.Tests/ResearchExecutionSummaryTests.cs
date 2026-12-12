@@ -122,6 +122,27 @@ public sealed class ResearchExecutionSummaryTests
     }
 
     [Fact]
+    public async Task Execution_events_are_read_in_time_order_on_sqlite()
+    {
+        await using var connection = new SqliteConnection("Data Source=:memory:");
+        await connection.OpenAsync();
+        await using var context = new RavenDbContext(new DbContextOptionsBuilder<RavenDbContext>().UseSqlite(connection).Options);
+        await context.Database.EnsureCreatedAsync();
+        var company = new Raven.Api.Features.Companies.Company { Name = "Example" };
+        var run = new ResearchRun { CompanyId = company.Id, Company = company, RequestedSearchProvider = "fake", RequestedCrawlerProvider = "fake", Status = ResearchRunStatus.Completed, Stage = ResearchStage.Completed };
+        context.Add(run);
+        var start = new DateTimeOffset(2026, 12, 11, 9, 0, 0, TimeSpan.Zero);
+        context.ResearchEvents.AddRange(
+            new ResearchEvent { ResearchRunId = run.Id, Timestamp = start.AddSeconds(2), Sequence = 2, Category = ResearchEventCategory.Crawl, Operation = "page_crawl", Status = ResearchEventStatus.Completed },
+            new ResearchEvent { ResearchRunId = run.Id, Timestamp = start, Sequence = 1, Category = ResearchEventCategory.Search, Operation = "web_search", Status = ResearchEventStatus.Completed });
+        await context.SaveChangesAsync();
+
+        var execution = await new ResearchExecutionService(context).GetAsync(run.Id);
+
+        Assert.Equal(["web_search", "page_crawl"], execution!.Operations.Select(operation => operation.Operation));
+    }
+
+    [Fact]
     public async Task Writer_allocates_sequence_without_database_max_lookup()
     {
         await using var connection = new SqliteConnection("Data Source=:memory:");

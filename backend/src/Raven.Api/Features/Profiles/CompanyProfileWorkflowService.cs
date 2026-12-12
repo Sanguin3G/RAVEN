@@ -73,6 +73,18 @@ public sealed class CompanyProfileWorkflowService(
             sources,
             new ProfileValidationContext(company.Id, run.Id, companySourceIds, runSourceIds, useCompanyEvidence)), cancellationToken);
 
+        if (result.Failure is { Retryable: true } or { Code: Raven.Api.Features.Ai.Spend.BudgetedAiModelProvider.LimitReachedCode })
+        {
+            // A busy model or a reached spending limit is not a research failure: keep the acquired
+            // evidence ready so the user can generate again without searching and crawling again.
+            run.Status = ResearchRunStatus.Completed;
+            run.Stage = ResearchStage.EvidenceReady;
+            run.Error = result.Failure.Message;
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await FlushTelemetryAsync(cancellationToken);
+            return Failed(result.Failure.Code, result.Failure.Message, result);
+        }
+
         if (!result.Succeeded || result.Candidate is null)
         {
             run.Status = ResearchRunStatus.Failed;
@@ -200,7 +212,7 @@ public sealed class CompanyProfileWorkflowService(
     }
 
     private static ProfileGenerationResponse Failed(string code, string message, ProfileGenerationResult? result = null) =>
-        new(null, result?.Warnings ?? [message], result?.Provider ?? "gemini", result?.Model ?? "gemini-3.5-flash-lite",
+        new(null, result?.Warnings ?? [message], result?.Provider ?? "gemini", result?.Model ?? Raven.Api.Features.Ai.GeminiModels.FlashLite,
             result?.PromptTemplateVersion ?? ProfileGenerationService.ProfilePromptTemplateVersion,
             (long)(result?.Duration.TotalMilliseconds ?? 0), result?.Usage,
             result?.Failure ?? new Raven.Api.Features.Ai.AiFailure(code, message, false));

@@ -64,17 +64,6 @@ public sealed record ResearchIdentityInput(
         researchHint);
 }
 
-public sealed record GroundingSourceCandidate(
-    Guid CandidateId,
-    string Url,
-    string Domain,
-    string? Title,
-    string? Snippet,
-    SourceKind SourceKind,
-    int SearchRank,
-    IReadOnlyList<string> RecommendationReasons,
-    bool OfficialDomain);
-
 public sealed record ResolvedResearchEntity(
     string TemporaryId,
     string DisplayName,
@@ -88,24 +77,6 @@ public sealed record ResolvedResearchEntity(
     string? Rationale,
     IReadOnlyList<Guid> SupportingCandidateIds,
     bool Recommended);
-
-public sealed record IdentityResolutionRequest(
-    ResearchIdentityInput Identity,
-    IReadOnlyList<GroundingSourceCandidate> Candidates);
-
-public sealed record IdentityResolutionResult(
-    bool Ambiguous,
-    string? RecommendedTemporaryId,
-    IReadOnlyList<ResolvedResearchEntity> Entities,
-    string? Warning = null,
-    AiFailure? Failure = null);
-
-public interface ICompanyIdentityResolver
-{
-    Task<IdentityResolutionResult> ResolveAsync(
-        IdentityResolutionRequest request,
-        CancellationToken cancellationToken = default);
-}
 
 public sealed record SourceSemanticCandidate(
     Guid CandidateId,

@@ -29,6 +29,32 @@ public abstract class CompanyProfileSnapshot
     public ICollection<ProfileLeader> Leadership { get; } = new List<ProfileLeader>();
     public ICollection<ProfileLocation> Locations { get; } = new List<ProfileLocation>();
     public ICollection<ProfilePublicLink> PublicLinks { get; } = new List<ProfilePublicLink>();
+
+    /// <summary>
+    /// Registry-reported standing (active, suspended, closed...). Filled only from a
+    /// parsed registry or directory source, never from model output.
+    /// </summary>
+    public CompanyLegalStatus? LegalStatus { get; set; }
+
+    /// <summary>The registry's own wording for <see cref="LegalStatus"/>, kept for review.</summary>
+    public string? LegalStatusDetail { get; set; }
+
+    /// <summary>When the registry source behind <see cref="LegalStatus"/> was retrieved.</summary>
+    public DateTimeOffset? LegalStatusAsOf { get; set; }
+
+    /// <summary>Source support for individual fields. A field without evidence is unverified.</summary>
+    public ICollection<ProfileEvidence> Evidence { get; } = new List<ProfileEvidence>();
+}
+
+/// <summary>Company standing as reported by a business registry or directory.</summary>
+[JsonConverter(typeof(JsonStringEnumConverter<CompanyLegalStatus>))]
+public enum CompanyLegalStatus
+{
+    Unknown,
+    Active,
+    Suspended,
+    NotAtRegisteredAddress,
+    Closed
 }
 
 /// <summary>
@@ -45,7 +71,6 @@ public sealed class CompanyProfileCandidate : CompanyProfileSnapshot
     public string? AiProvider { get; init; }
     public string? AiModel { get; init; }
     public string? PromptTemplateVersion { get; init; }
-    public ICollection<ProfileEvidence> Evidence { get; } = new List<ProfileEvidence>();
     public ICollection<string> ValidationWarnings { get; } = new List<string>();
 
     /// <summary>Persistence representation for the reviewable generated payload.</summary>
@@ -74,7 +99,10 @@ public sealed class CompanyProfileCandidate : CompanyProfileSnapshot
             CompanySize = CompanySize,
             EmployeeCount = EmployeeCount,
             EmployeeCountRange = EmployeeCountRange,
-            Summary = Summary
+            Summary = Summary,
+            LegalStatus = LegalStatus,
+            LegalStatusDetail = LegalStatusDetail,
+            LegalStatusAsOf = LegalStatusAsOf
         };
 
         foreach (var industry in SecondaryIndustries)
@@ -137,7 +165,6 @@ public sealed class CompanyProfileVersion : CompanyProfileSnapshot
     public string? AiProvider { get; init; }
     public string? AiModel { get; init; }
     public string? PromptTemplateVersion { get; init; }
-    public ICollection<ProfileEvidence> Evidence { get; } = new List<ProfileEvidence>();
 
     /// <summary>Persistence representation for the extensible profile payload.</summary>
     [JsonIgnore]
@@ -169,7 +196,10 @@ public sealed class CompanyProfileVersion : CompanyProfileSnapshot
             CompanySize = candidate.CompanySize,
             EmployeeCount = candidate.EmployeeCount,
             EmployeeCountRange = candidate.EmployeeCountRange,
-            Summary = candidate.Summary
+            Summary = candidate.Summary,
+            LegalStatus = candidate.LegalStatus,
+            LegalStatusDetail = candidate.LegalStatusDetail,
+            LegalStatusAsOf = candidate.LegalStatusAsOf
         };
 
         foreach (var industry in candidate.SecondaryIndustries)
@@ -233,6 +263,12 @@ public sealed class ProfileEvidence
     public required string FieldPath { get; init; }
     public ICollection<Guid> SourceDocumentIds { get; } = new List<Guid>();
 
+    /// <summary>
+    /// A short verbatim excerpt from the cited source. The server checks it really
+    /// occurs in that source before the evidence is kept. Null on legacy rows.
+    /// </summary>
+    public string? Quote { get; set; }
+
     /// <summary>Persistence representation for a bounded set of source IDs.</summary>
     [JsonIgnore]
     public string SourceDocumentIdsJson { get; set; } = "[]";
@@ -246,7 +282,8 @@ public sealed class ProfileEvidence
             Id = versionId is null ? Id : Guid.NewGuid(),
             CompanyProfileCandidateId = versionId is null ? CompanyProfileCandidateId : null,
             CompanyProfileVersionId = versionId,
-            FieldPath = FieldPath
+            FieldPath = FieldPath,
+            Quote = Quote
         };
 
         foreach (var sourceDocumentId in SourceDocumentIds)

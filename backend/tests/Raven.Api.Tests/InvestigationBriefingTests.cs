@@ -195,7 +195,7 @@ public sealed class InvestigationBriefingTests : IDisposable
             ["brave"],
             ["crawl4ai-local"],
             DateTimeOffset.UtcNow,
-            ChatModel: "gemini-3.8-flash");
+            ChatModel: "gemini-4-hydrogen");
 
         public Task<ResearchSettingsResponse> GetAsync(CancellationToken cancellationToken = default) => Task.FromResult(Response);
         public Task<ResearchSettingsResponse> UpdateAsync(UpdateResearchSettingsRequest request, CancellationToken cancellationToken = default) => Task.FromResult(Response);

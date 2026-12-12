@@ -1,16 +1,19 @@
+import { lazy } from "react";
 import { Route, Routes } from "react-router-dom";
 import { AppShell } from "./components/AppShell";
 import { CompanyListPage } from "./pages/CompanyListPage";
-import { CompanyDetailPage } from "./pages/CompanyDetailPage";
 import { DashboardPage } from "./pages/DashboardPage";
-import { AddCompanyProfilePage } from "./pages/AddCompanyProfilePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { SettingsPage } from "./pages/SettingsPage";
-import { StatusPage } from "./pages/StatusPage";
-import { AboutPage } from "./pages/AboutPage";
-import { HelpPage } from "./pages/HelpPage";
 import { LoginPage } from "./features/auth/LoginPage";
 import { RequireAuth } from "./features/auth/RequireAuth";
+
+// The landing pages load with the app; the rest load on first visit.
+const AddCompanyProfilePage = lazy(() => import("./pages/AddCompanyProfilePage").then((m) => ({ default: m.AddCompanyProfilePage })));
+const CompanyDetailPage = lazy(() => import("./pages/CompanyDetailPage").then((m) => ({ default: m.CompanyDetailPage })));
+const SettingsPage = lazy(() => import("./pages/SettingsPage").then((m) => ({ default: m.SettingsPage })));
+const StatusPage = lazy(() => import("./pages/StatusPage").then((m) => ({ default: m.StatusPage })));
+const HelpPage = lazy(() => import("./pages/HelpPage").then((m) => ({ default: m.HelpPage })));
+const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
 
 export function App() {
   return (

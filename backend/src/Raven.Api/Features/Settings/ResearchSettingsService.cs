@@ -10,13 +10,6 @@ namespace Raven.Api.Features.Settings;
 /// </summary>
 public sealed class ResearchSettingsService(IResearchSettingsStore store) : IResearchSettingsService
 {
-    private static readonly HashSet<string> AllowedModels =
-    [
-        ResearchSettingsDefaults.ProfileModel,
-        RuntimeModelPreferences.FlashStandard,
-        ResearchSettingsDefaults.DeepResearchModel
-    ];
-
     private static readonly HashSet<string> AllowedManagedResearchProviders =
     [
         ResearchSettingsDefaults.ManagedResearchProvider
@@ -38,11 +31,11 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
         // settings row unusable or cause routing to fail with an empty route.
         // Preserve every still-supported preference and use deterministic
         // product defaults only when a priority list has no usable entries.
-        var normalized = NormalizeLegacyProviderPriorities(persisted);
+        var normalized = NormalizeLegacySettings(persisted);
         var validationErrors = ValidateEntity(normalized);
         if (validationErrors.Count == 0 && normalized.Id == ResearchSettingsEntity.SingletonKey)
         {
-            if (!ProviderPrioritiesEqual(persisted, normalized))
+            if (!StoredSettingsEqual(persisted, normalized))
             {
                 await store.SaveAsync(normalized, cancellationToken);
             }
@@ -88,10 +81,10 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
         {
             Id = ResearchSettingsEntity.SingletonKey,
             GroundingMode = request.GroundingMode,
-            ProfileModel = NormalizeModel(request.ProfileModel),
-            GroundingModel = NormalizeModel(request.GroundingModel),
-            DeepResearchModel = NormalizeModel(request.DeepResearchModel),
-            ChatModel = NormalizeModel(request.ChatModel ?? current.ChatModel),
+            ProfileModel = GeminiModels.Normalize(request.ProfileModel),
+            GroundingModel = GeminiModels.Normalize(request.GroundingModel),
+            DeepResearchModel = GeminiModels.Normalize(request.DeepResearchModel),
+            ChatModel = GeminiModels.Normalize(request.ChatModel ?? current.ChatModel),
             ManagedResearchProvider = NormalizeManagedResearchProvider(request.ManagedResearchProvider ?? current.ManagedResearchProvider),
             ManagedResearchDepth = request.ManagedResearchDepth ?? current.ManagedResearchDepth,
             AiSourceRerankingEnabled = request.AiSourceRerankingEnabled,
@@ -161,22 +154,22 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
             errors.Add("Grounding mode is not supported.");
         }
 
-        if (!AllowedModels.Contains(request.ProfileModel?.Trim() ?? string.Empty))
+        if (!GeminiModels.IsSupported(request.ProfileModel))
         {
             errors.Add("Profile model is not supported.");
         }
 
-        if (!AllowedModels.Contains(request.GroundingModel?.Trim() ?? string.Empty))
+        if (!GeminiModels.IsSupported(request.GroundingModel))
         {
             errors.Add("Grounding model is not supported.");
         }
 
-        if (!AllowedModels.Contains(request.DeepResearchModel?.Trim() ?? string.Empty))
+        if (!GeminiModels.IsSupported(request.DeepResearchModel))
         {
             errors.Add("Deep Research model is not supported.");
         }
 
-        if (request.ChatModel is not null && !AllowedModels.Contains(request.ChatModel.Trim()))
+        if (request.ChatModel is not null && !GeminiModels.IsSupported(request.ChatModel))
         {
             errors.Add("Chat model is not supported.");
         }
@@ -280,8 +273,6 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
         }
     }
 
-    private static string NormalizeModel(string model) => model.Trim();
-
     private static string NormalizeManagedResearchProvider(string provider) =>
         provider.Trim().ToLowerInvariant();
 
@@ -296,9 +287,13 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToList() ?? [.. fallback];
 
-    private static ResearchSettingsEntity NormalizeLegacyProviderPriorities(ResearchSettingsEntity persisted)
+    private static ResearchSettingsEntity NormalizeLegacySettings(ResearchSettingsEntity persisted)
     {
         var normalized = persisted.Clone();
+        normalized.ProfileModel = GeminiModels.Normalize(persisted.ProfileModel);
+        normalized.GroundingModel = GeminiModels.Normalize(persisted.GroundingModel);
+        normalized.DeepResearchModel = GeminiModels.Normalize(persisted.DeepResearchModel);
+        normalized.ChatModel = GeminiModels.Normalize(persisted.ChatModel);
         normalized.SearchProviderPriority = NormalizeProviderIds(
             persisted.SearchProviderPriority,
             ResearchSettingsDefaults.SupportedSearchProviders,
@@ -328,7 +323,7 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
         return normalized;
     }
 
-    private static bool ProviderPrioritiesEqual(
+    private static bool StoredSettingsEqual(
         ResearchSettingsEntity left,
         ResearchSettingsEntity right) =>
         left.SearchProviderPriority.SequenceEqual(
@@ -343,6 +338,10 @@ public sealed class ResearchSettingsService(IResearchSettingsStore store) : IRes
         left.CustomCrawlerProviderPriority.SequenceEqual(
             right.CustomCrawlerProviderPriority,
             StringComparer.Ordinal) &&
+        left.ProfileModel == right.ProfileModel &&
+        left.GroundingModel == right.GroundingModel &&
+        left.DeepResearchModel == right.DeepResearchModel &&
+        left.ChatModel == right.ChatModel &&
         string.Equals(left.ManagedResearchProvider, right.ManagedResearchProvider, StringComparison.OrdinalIgnoreCase) &&
         left.ManagedResearchDepth == right.ManagedResearchDepth;
 

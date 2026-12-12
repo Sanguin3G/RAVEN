@@ -100,6 +100,8 @@ public static class ResearchDiscoveryServiceCollectionExtensions
         services.AddHostedService<ResearchTelemetryBackgroundService>();
         services.AddSingleton<IdentityResolutionPolicy>();
         services.AddScoped<IIdentityKnowledgeResolver, GeminiKnowledgeIdentityResolver>();
+        services.AddMemoryCache();
+        services.AddScoped<IRegistryIdentitySearch, RegistryIdentitySearch>();
         services.AddScoped<IIdentityResolutionService, IdentityResolutionService>();
         services.AddScoped<IResearchRunConfigurationSnapshot, ResearchRunConfigurationSnapshot>();
         services.AddScoped<IResearchExecutionService, ResearchExecutionService>();

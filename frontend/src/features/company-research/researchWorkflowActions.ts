@@ -142,7 +142,9 @@ export function createResearchEvidenceActions(context: ResearchEvidenceActionCon
       setProfileWarnings(generated.warnings);
       if (!generated.candidate) {
         setError(generated.failure?.message || "RAVEN could not generate a validated Company Profile.");
-        setView("failed");
+        // The evidence is kept after a temporary model failure, so generating again is one click.
+        const canRetry = generated.failure?.retryable || generated.failure?.code === "ai_spending_limit_reached";
+        setView(canRetry ? "reviewingEvidence" : "failed");
         return;
       }
       setProfileCandidate(generated.candidate);

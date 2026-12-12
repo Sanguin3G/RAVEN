@@ -116,10 +116,4 @@ public sealed class ProviderAdapterTests
     {
         Content = new StringContent(content, Encoding.UTF8, "application/json")
     };
-
-    private sealed class StubHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(respond(request));
-    }
 }

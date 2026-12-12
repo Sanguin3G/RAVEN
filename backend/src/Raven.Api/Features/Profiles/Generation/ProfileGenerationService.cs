@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Raven.Api.Features.Ai;
+using Raven.Api.Features.Settings;
 
 namespace Raven.Api.Features.Profiles.Generation;
 
@@ -23,12 +24,15 @@ public sealed class ProfileGenerationService : IProfileGenerationService
     private readonly IAiModelProvider aiProvider;
     private readonly IProfileInputBuilder inputBuilder;
     private readonly ProfileGenerationOptions options;
+    private readonly IResearchSettingsService? settings;
 
     public ProfileGenerationService(
         IAiModelProvider aiProvider,
         IProfileInputBuilder inputBuilder,
-        ProfileGenerationOptions? options = null)
+        ProfileGenerationOptions? options = null,
+        IResearchSettingsService? settings = null)
     {
+        this.settings = settings;
         this.aiProvider = aiProvider ?? throw new ArgumentNullException(nameof(aiProvider));
         this.inputBuilder = inputBuilder ?? throw new ArgumentNullException(nameof(inputBuilder));
         this.options = options ?? new ProfileGenerationOptions();
@@ -40,7 +44,11 @@ public sealed class ProfileGenerationService : IProfileGenerationService
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        var model = string.IsNullOrWhiteSpace(options.Model) ? "gemini-3.5-flash-lite" : options.Model.Trim();
+        var model = !string.IsNullOrWhiteSpace(options.Model)
+            ? options.Model.Trim()
+            : settings is null
+                ? GeminiModels.FlashLite
+                : (await settings.GetAsync(cancellationToken)).ProfileModel;
         var templateVersion = string.IsNullOrWhiteSpace(options.PromptTemplateVersion)
             ? ProfilePromptTemplateVersion
             : options.PromptTemplateVersion.Trim();
@@ -124,6 +132,11 @@ public sealed class ProfileGenerationService : IProfileGenerationService
                 aiResult.ExternalRequestId,
                 new AiFailure("invalid_response", "The profile model returned malformed structured JSON.", true));
         }
+
+        // Deterministic checks run before ID validation: quotes must exist in their
+        // sources, and registry-parsed facts replace model output for those fields.
+        EvidenceGrounding.Apply(candidate, input.SourceDocuments, parseWarnings);
+        RegistryFacts.Apply(candidate, input.IdentityHints, input.SourceDocuments, parseWarnings);
 
         foreach (var warning in parseWarnings)
         {
@@ -391,7 +404,12 @@ public sealed class ProfileGenerationService : IProfileGenerationService
                 continue;
             }
 
-            var evidence = new ProfileEvidence { CompanyProfileCandidateId = candidate.Id, FieldPath = fieldPath };
+            var evidence = new ProfileEvidence
+            {
+                CompanyProfileCandidateId = candidate.Id,
+                FieldPath = fieldPath,
+                Quote = item.TryGetProperty("quote", out var quote) && quote.ValueKind == JsonValueKind.String ? quote.GetString() : null
+            };
             if (item.TryGetProperty("sourceDocumentIds", out var sourceIds))
             {
                 if (sourceIds.ValueKind != JsonValueKind.Array)
@@ -467,7 +485,9 @@ public sealed class ProfileGenerationService : IProfileGenerationService
         Do not convert a vague employee range into an exact employee count.
         Name a leader only when the evidence explicitly associates that person with this company and role.
         Prefer the most authoritative source for each field. When sources disagree, prefer higher field-specific authority or leave the value null and be cautious.
-        Every non-null factual value should have one or more evidence entries citing supplied SOURCE_ID values where practical.
+        Every non-null factual value must have an evidence entry citing the SOURCE_ID it came from.
+        Each evidence entry must include "quote": a short passage (under 300 characters) copied character-for-character from that source that states the value. Do not paraphrase or translate the quote.
+        RAVEN checks every quote against the source text. Evidence whose quote is not in the source is discarded, and legal name, tax ID, founding year, and employee count without a verified quote are removed.
         Evidence entries may cite only SOURCE_ID values present in the supplied evidence. Never invent source IDs.
         Return only JSON matching the response schema. Do not return markdown, commentary, or chain-of-thought.
         """;
@@ -551,8 +571,10 @@ public sealed class ProfileGenerationService : IProfileGenerationService
                 "type": "OBJECT",
                 "properties": {
                   "fieldPath": { "type": "STRING" },
-                  "sourceDocumentIds": { "type": "ARRAY", "items": { "type": "STRING" } }
-                }
+                  "sourceDocumentIds": { "type": "ARRAY", "items": { "type": "STRING" } },
+                  "quote": { "type": "STRING" }
+                },
+                "required": ["fieldPath", "sourceDocumentIds", "quote"]
               }
             }
           }

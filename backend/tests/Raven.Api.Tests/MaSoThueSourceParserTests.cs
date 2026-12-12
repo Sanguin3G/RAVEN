@@ -28,6 +28,52 @@ public sealed class MaSoThueSourceParserTests
         Assert.False(detector.IsCompanyUrl(url));
     }
 
+    // Text shape captured from the live masothue.com page for FPT on 2026-12-11.
+    private const string LivePageText = """
+        0101248141 - CÔNG TY CỔ PHẦN FPT
+        CÔNG TY CỔ PHẦN FPT
+         Mã số thuế	0101248141
+         Địa chỉ Thuế	Số 10 phố Phạm Văn Bạch, Phường Cầu Giấy, TP Hà Nội, Việt Nam
+         Địa chỉ	Số 10 phố Phạm Văn Bạch, Phường Cầu Giấy, Thành phố Hà Nội, Việt Nam
+         Tình trạng	Đang hoạt động
+         Tên quốc tế	FPT CORPORATION
+         Người đại diện	NGUYỄN VĂN KHOA
+         Ngày hoạt động	2002-06-06
+         Loại hình DN	Công ty cổ phần ngoài NN
+        """;
+
+    [Fact]
+    public void Parser_reads_the_live_masothue_layout()
+    {
+        var facts = parser.Parse(LivePageText);
+
+        Assert.Equal("CÔNG TY CỔ PHẦN FPT", facts.LegalName);
+        Assert.Equal("0101248141", facts.TaxId);
+        Assert.Equal("Đang hoạt động", facts.Status);
+        Assert.Equal("NGUYỄN VĂN KHOA", facts.Representative);
+        Assert.Equal("2002-06-06", facts.ActivityStartDate);
+        Assert.StartsWith("Số 10 phố Phạm Văn Bạch", facts.RegisteredAddress);
+    }
+
+    [Fact]
+    public void Parser_reads_the_same_page_as_markdown_table_rows()
+    {
+        const string markdown = """
+            # 0101248141 - CÔNG TY CỔ PHẦN FPT
+            | Mã số thuế | 0101248141 |
+            |---|---|
+            | Tình trạng | Đang hoạt động |
+            | Ngày hoạt động | 06/06/2002 |
+            """;
+
+        var facts = parser.Parse(markdown);
+
+        Assert.Equal("CÔNG TY CỔ PHẦN FPT", facts.LegalName);
+        Assert.Equal("0101248141", facts.TaxId);
+        Assert.Equal("Đang hoạt động", facts.Status);
+        Assert.Equal("2002-06-06", facts.ActivityStartDate);
+    }
+
     [Fact]
     public void Parser_extracts_stable_vietnamese_company_facts_and_activities()
     {

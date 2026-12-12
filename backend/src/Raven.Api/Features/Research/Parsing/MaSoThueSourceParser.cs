@@ -72,6 +72,8 @@ public sealed partial class MaSoThueSourceParser : IMaSoThueSourceParser
 
     private static readonly string[] AddressLabels =
     [
+        "Địa chỉ Thuế",
+        "Dia chi Thue",
         "Địa chỉ trụ sở",
         "Dia chi tru so",
         "Địa chỉ trụ sở chính",
@@ -83,6 +85,18 @@ public sealed partial class MaSoThueSourceParser : IMaSoThueSourceParser
         "Registered address",
         "Headquarters",
         "Office address"
+    ];
+
+    private static readonly string[] ActivityStartLabels =
+    [
+        "Ngày hoạt động",
+        "Ngay hoat dong",
+        "Ngày cấp",
+        "Ngay cap",
+        "Ngày thành lập",
+        "Ngay thanh lap",
+        "Registration date",
+        "Date of establishment"
     ];
 
     private static readonly string[] StatusLabels =
@@ -143,6 +157,7 @@ public sealed partial class MaSoThueSourceParser : IMaSoThueSourceParser
             .Concat(RepresentativeLabels)
             .Concat(AddressLabels)
             .Concat(StatusLabels)
+            .Concat(ActivityStartLabels)
             .Concat(ActivityLabels)
             .Concat(ActivityBoundaryLabels)
             .Distinct(StringComparer.OrdinalIgnoreCase)
@@ -164,20 +179,50 @@ public sealed partial class MaSoThueSourceParser : IMaSoThueSourceParser
             }
 
             var taxValue = Extract(lines, TaxIdLabels, ShortFactLimit);
+            var taxId = ExtractTaxId(taxValue);
             return new MaSoThueParsedFacts(
-                Extract(lines, LegalNameLabels, ShortFactLimit),
-                ExtractTaxId(taxValue),
+                Extract(lines, LegalNameLabels, ShortFactLimit) ?? ExtractHeadingName(lines, taxId),
+                taxId,
                 Extract(lines, InternationalNameLabels, ShortFactLimit),
                 Extract(lines, RepresentativeLabels, ShortFactLimit),
                 Extract(lines, AddressLabels, ShortFactLimit),
                 Extract(lines, StatusLabels, ShortFactLimit),
-                ExtractActivities(lines));
+                ExtractActivities(lines),
+                ExtractDate(Extract(lines, ActivityStartLabels, ShortFactLimit)));
         }
         catch (ArgumentException)
         {
             // Keep malformed source content from failing the research run.
             return MaSoThueParsedFacts.Empty;
         }
+    }
+
+    /// <summary>
+    /// MaSoThue shows the legal name only as the page heading, "0101248141 - CÔNG TY CỔ PHẦN FPT".
+    /// </summary>
+    private static string? ExtractHeadingName(IReadOnlyList<string> lines, string? taxId)
+    {
+        if (taxId is null) return null;
+        foreach (var line in lines)
+        {
+            var match = Regex.Match(line, $@"^#*\s*{Regex.Escape(taxId)}\s*[-–—]\s*(?<name>.+?)(?:\s*[-–—]\s*MaSoThue)?\s*$",
+                RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+            if (match.Success) return CleanValue(match.Groups["name"].Value, ShortFactLimit);
+        }
+
+        return null;
+    }
+
+    /// <summary>Accepts "2002-06-06" or "06/06/2002"; returns ISO yyyy-MM-dd.</summary>
+    private static string? ExtractDate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value)) return null;
+        var iso = Regex.Match(value, @"\b(\d{4})-(\d{2})-(\d{2})\b");
+        if (iso.Success) return iso.Value;
+        var dmy = Regex.Match(value, @"\b(\d{1,2})[/.](\d{1,2})[/.](\d{4})\b");
+        return dmy.Success
+            ? $"{dmy.Groups[3].Value}-{int.Parse(dmy.Groups[2].Value, CultureInfo.InvariantCulture):00}-{int.Parse(dmy.Groups[1].Value, CultureInfo.InvariantCulture):00}"
+            : null;
     }
 
     private static string? ExtractTaxId(string? value)
@@ -342,6 +387,8 @@ public sealed partial class MaSoThueSourceParser : IMaSoThueSourceParser
 
         return decoded
             .Split(['\r', '\n'], StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => MarkdownTableRowRegex().Replace(line, "$1: $2"))
+            .Where(line => !MarkdownTableRuleRegex().IsMatch(line))
             .Select(line => WhitespaceRegex().Replace(line, " ").Trim())
             .Where(line => line.Length > 0)
             .ToArray();
@@ -379,4 +426,11 @@ public sealed partial class MaSoThueSourceParser : IMaSoThueSourceParser
 
     [GeneratedRegex(@"\s+", RegexOptions.CultureInvariant)]
     private static partial Regex WhitespaceRegex();
+
+    /// <summary>A two-cell markdown table row, as Crawl4AI renders MaSoThue's info table.</summary>
+    [GeneratedRegex(@"^\|\s*([^|]+?)\s*\|\s*([^|]+?)\s*\|?$", RegexOptions.CultureInvariant)]
+    private static partial Regex MarkdownTableRowRegex();
+
+    [GeneratedRegex(@"^\|?\s*:?-{3,}", RegexOptions.CultureInvariant)]
+    private static partial Regex MarkdownTableRuleRegex();
 }

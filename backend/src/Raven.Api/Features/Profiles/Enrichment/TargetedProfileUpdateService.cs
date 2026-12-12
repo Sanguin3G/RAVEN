@@ -417,7 +417,10 @@ public sealed class TargetedProfileUpdateService(
             CompanySize = value.CompanySize,
             EmployeeCount = value.EmployeeCount,
             EmployeeCountRange = value.EmployeeCountRange,
-            Summary = value.Summary
+            Summary = value.Summary,
+            LegalStatus = value.LegalStatus,
+            LegalStatusDetail = value.LegalStatusDetail,
+            LegalStatusAsOf = value.LegalStatusAsOf
         };
         foreach (var item in value.SecondaryIndustries) copy.SecondaryIndustries.Add(item);
         foreach (var item in value.ProductsServices) copy.ProductsServices.Add(item with { });
@@ -427,7 +430,7 @@ public sealed class TargetedProfileUpdateService(
         foreach (var item in value.PublicLinks) copy.PublicLinks.Add(item with { });
         foreach (var evidence in value.Evidence)
         {
-            copy.Evidence.Add(NewEvidence(evidence.FieldPath, evidence.SourceDocumentIds));
+            copy.Evidence.Add(NewEvidence(evidence));
         }
         return copy;
     }
@@ -443,9 +446,11 @@ public sealed class TargetedProfileUpdateService(
                 Set("website", baseline.Website, proposed.Website, value => target.Website = value, changes);
                 Set("country", baseline.Country, proposed.Country, value => target.Country = value, changes);
                 Set("headquarters", baseline.Headquarters, proposed.Headquarters, value => target.Headquarters = value, changes);
+                SetLegalStatus(target, proposed, baseline, changes);
                 break;
             case ResearchTarget.TaxRegistration:
                 Set("registrationNumberOrTaxId", baseline.RegistrationNumberOrTaxId, proposed.RegistrationNumberOrTaxId, value => target.RegistrationNumberOrTaxId = value, changes);
+                SetLegalStatus(target, proposed, baseline, changes);
                 break;
             case ResearchTarget.FoundedHistory:
                 Set("foundedYear", baseline.FoundedYear?.ToString(), proposed.FoundedYear?.ToString(), value => target.FoundedYear = int.TryParse(value, out var year) ? year : null, changes);
@@ -474,6 +479,20 @@ public sealed class TargetedProfileUpdateService(
         }
     }
 
+    /// <summary>Registry standing travels with legal identity and tax registration patches.</summary>
+    private static void SetLegalStatus(CompanyProfileCandidate target, CompanyProfileCandidate proposed,
+        CompanyProfileVersion baseline, ICollection<ProfilePatchChange> changes)
+    {
+        if (proposed.LegalStatus is null || target.LegalStatusAsOf == proposed.LegalStatusAsOf && target.LegalStatus == proposed.LegalStatus) return;
+        target.LegalStatus = proposed.LegalStatus;
+        target.LegalStatusDetail = proposed.LegalStatusDetail;
+        target.LegalStatusAsOf = proposed.LegalStatusAsOf;
+        if (baseline.LegalStatus != proposed.LegalStatus)
+        {
+            changes.Add(new ProfilePatchChange("legalStatus", baseline.LegalStatus?.ToString(), proposed.LegalStatus.ToString(), []));
+        }
+    }
+
     private static void Set(string field, string? oldValue, string? newValue, Action<string?> setter, ICollection<ProfilePatchChange> changes)
     {
         if (string.IsNullOrWhiteSpace(newValue) || string.Equals(oldValue, newValue, StringComparison.Ordinal)) return;
@@ -499,20 +518,20 @@ public sealed class TargetedProfileUpdateService(
     {
         foreach (var evidence in destination.Evidence.Where(evidence => IsFieldForTarget(evidence.FieldPath, target)).ToArray()) destination.Evidence.Remove(evidence);
         foreach (var evidence in proposed.Evidence.Where(evidence => IsFieldForTarget(evidence.FieldPath, target)))
-            destination.Evidence.Add(NewEvidence(evidence.FieldPath, evidence.SourceDocumentIds));
+            destination.Evidence.Add(NewEvidence(evidence));
     }
 
-    private static ProfileEvidence NewEvidence(string fieldPath, IEnumerable<Guid> sourceIds)
+    private static ProfileEvidence NewEvidence(ProfileEvidence source)
     {
-        var evidence = new ProfileEvidence { FieldPath = fieldPath };
-        foreach (var sourceId in sourceIds.Distinct()) evidence.SourceDocumentIds.Add(sourceId);
+        var evidence = new ProfileEvidence { FieldPath = source.FieldPath, Quote = source.Quote };
+        foreach (var sourceId in source.SourceDocumentIds.Distinct()) evidence.SourceDocumentIds.Add(sourceId);
         return evidence;
     }
 
     private static bool IsFieldForTarget(string path, ResearchTarget target) => target switch
     {
-        ResearchTarget.LegalIdentity => path is "displayName" or "legalName" or "website" or "country" or "headquarters",
-        ResearchTarget.TaxRegistration => path == "registrationNumberOrTaxId",
+        ResearchTarget.LegalIdentity => path is "displayName" or "legalName" or "website" or "country" or "headquarters" or "legalStatus",
+        ResearchTarget.TaxRegistration => path is "registrationNumberOrTaxId" or "legalStatus",
         ResearchTarget.FoundedHistory => path == "foundedYear",
         ResearchTarget.Industry => path is "primaryIndustry" or "secondaryIndustries",
         ResearchTarget.EmployeeScale => path is "companySize" or "employeeCount" or "employeeCountRange",

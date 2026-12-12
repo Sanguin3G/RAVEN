@@ -87,13 +87,15 @@ public sealed class ResearchExecutionService(RavenDbContext dbContext) : IResear
             return null;
         }
 
-        var events = await dbContext.ResearchEvents
+        // SQLite cannot sort DateTimeOffset columns, and a run's events are bounded, so sort in memory.
+        var events = (await dbContext.ResearchEvents
             .AsNoTracking()
             .Where(item => item.ResearchRunId == researchRunId)
+            .ToListAsync(cancellationToken))
             .OrderBy(item => item.Timestamp)
             .ThenBy(item => item.Sequence)
             .ThenBy(item => item.Id)
-            .ToListAsync(cancellationToken);
+            .ToList();
 
         var operations = events.Select(ToResponse).ToArray();
         return new ResearchExecutionResponse(
